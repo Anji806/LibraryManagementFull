@@ -14,6 +14,7 @@ import { borrowBook } from '../../services/borrowingService.js'
 import { ROLES, isStaff } from '../../utils/roles.js'
 import { TransactionTable } from '../borrowing/TransactionTable.jsx'
 import { BookPreview } from '../../components/books/BookPreview.jsx'
+import { ReadBookButton } from '../../components/books/ReadBookButton.jsx'
 
 function BookHistory({ bookId }) {
   const fetchHistory = useCallback(() => getBookBorrowHistory(bookId), [bookId])
@@ -61,7 +62,12 @@ export function BookDetails() {
     <>
       <PageHeader
         title={data?.title ?? 'Book details'}
-        actions={<Link className="secondary-button" to="/books">← Back to catalog</Link>}
+        actions={(
+          <>
+            {data && <ReadBookButton bookId={data.bookId} />}
+            <Link className="secondary-button" to="/books">← Back to catalog</Link>
+          </>
+        )}
       />
       <ResourceView resource={book} isEmpty={!data}>
         {data && (

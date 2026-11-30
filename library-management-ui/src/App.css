@@ -3258,3 +3258,175 @@ span[style*='monospace'] {
   background: var(--color-primary);
   transition: width 120ms ease;
 }
+
+/* ============================================================
+   BOOK READER (the complete PDF of a book)
+   ============================================================ */
+.reader {
+  --reader-bg: #f7f3ea;
+  --reader-paper: #ffffff;
+  --reader-text: #1b2a22;
+  --reader-filter: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--reader-text);
+}
+
+.reader[data-theme='sepia'] {
+  --reader-bg: #efe5cd;
+  --reader-paper: #f6edd6;
+  --reader-text: #4a3b22;
+  --reader-filter: sepia(0.35) saturate(0.9) brightness(0.97);
+}
+
+.reader[data-theme='dark'] {
+  --reader-bg: #0f1b15;
+  --reader-paper: #101a14;
+  --reader-text: #f2eee3;
+  --reader-filter: invert(0.9) hue-rotate(180deg) contrast(0.92);
+}
+
+.reader-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.reader-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.reader-page-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.reader-page-form input {
+  width: 64px;
+  height: 34px;
+  padding: 0 8px;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 14px;
+}
+
+.reader-stage {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--reader-bg);
+  min-height: 60vh;
+  overflow: auto;
+  transition: background 200ms;
+}
+
+.reader-page {
+  position: relative;
+  align-self: flex-start;
+  background: var(--reader-paper);
+  box-shadow: 0 6px 24px rgba(27, 42, 34, 0.18);
+}
+
+.reader-page canvas {
+  display: block;
+  filter: var(--reader-filter);
+}
+
+.reader-text {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  user-select: text;
+}
+
+.reader-text > span,
+.reader-text > br {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+
+.reader-text ::selection {
+  background: rgba(56, 132, 255, 0.38);
+  color: transparent;
+}
+
+.reader[data-theme='dark'] .reader-text ::selection {
+  background: rgba(90, 160, 255, 0.5);
+}
+
+.reader-quote-pop {
+  position: fixed;
+  z-index: 30;
+  transform: translateX(-50%);
+  box-shadow: 0 6px 18px rgba(27, 42, 34, 0.3);
+}
+
+.reader-footer {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.reader-progress {
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.reader-progress span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 160ms ease;
+}
+
+.reader-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.reader-save-offline {
+  color: #b4452f;
+}
+
+/* My quotes page */
+.quote-search { width: 100%; max-width: 420px; margin-bottom: 16px; padding: 10px 12px; border: 1px solid #d7ddd9; border-radius: 8px; font: inherit; }
+.quote-list { display: grid; gap: 14px; }
+.quote-card { background: #fff; border: 1px solid #d7ddd9; border-left: 4px solid #1f4d3a; border-radius: 10px; padding: 16px 18px; }
+.quote-card blockquote { margin: 0 0 8px; font-family: Georgia, serif; font-size: 1.05rem; line-height: 1.55; }
+.quote-source { margin: 0 0 8px; color: #5b6a62; font-size: 0.88rem; }
+.quote-note { margin: 0 0 10px; padding: 8px 10px; background: #f3f6f4; border-radius: 6px; font-size: 0.92rem; }
+.quote-note-edit textarea { width: 100%; padding: 8px 10px; border: 1px solid #d7ddd9; border-radius: 8px; font: inherit; }
+.quote-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

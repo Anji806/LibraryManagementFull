@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { getBookPreviewContent } from '../../data/bookPreviewContent.js'
+import { ReadBookButton } from './ReadBookButton.jsx'
 
 export function BookCatalogDetails({
   book,
@@ -82,6 +83,7 @@ export function BookCatalogDetails({
               {waiting ? "You're on the waiting list" : notifying ? 'Saving...' : 'Notify me when available'}
             </button>
           )}
+          <ReadBookButton bookId={book.bookId} />
           <button className="secondary-button" type="button" onClick={onPreview}>
             Preview book
           </button>
