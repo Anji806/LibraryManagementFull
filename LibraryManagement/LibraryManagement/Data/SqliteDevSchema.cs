@@ -30,8 +30,68 @@ public static class SqliteDevSchema
             await db.Database.ExecuteSqlRawAsync(statement);
         }
 
+        foreach (var statement in ReadingTables)
+        {
+            await db.Database.ExecuteSqlRawAsync(statement);
+        }
+
         await AddMissingColumnsAsync(db, "BorrowTransactions", BorrowColumns);
     }
+
+    // PDF reading copies, reading progress and saved quotations.
+    private static readonly string[] ReadingTables =
+    [
+        """
+        CREATE TABLE IF NOT EXISTS "BookFiles" (
+            "BookFileId" INTEGER NOT NULL CONSTRAINT "PK_BookFiles" PRIMARY KEY AUTOINCREMENT,
+            "BookId" INTEGER NOT NULL,
+            "StoredFileName" TEXT NOT NULL,
+            "OriginalFileName" TEXT NOT NULL,
+            "SizeBytes" INTEGER NOT NULL,
+            "PageCount" INTEGER NOT NULL,
+            "Sha256" TEXT NOT NULL,
+            "Version" INTEGER NOT NULL,
+            "IsEnabled" INTEGER NOT NULL,
+            "UploadedByUserId" INTEGER NULL,
+            "UploadedAt" TEXT NOT NULL,
+            "UpdatedAt" TEXT NOT NULL,
+            CONSTRAINT "FK_BookFiles_Books_BookId" FOREIGN KEY ("BookId") REFERENCES "Books" ("BookId") ON DELETE CASCADE
+        )
+        """,
+        """CREATE UNIQUE INDEX IF NOT EXISTS "IX_BookFiles_BookId" ON "BookFiles" ("BookId")""",
+        """
+        CREATE TABLE IF NOT EXISTS "ReadingProgress" (
+            "ReadingProgressId" INTEGER NOT NULL CONSTRAINT "PK_ReadingProgress" PRIMARY KEY AUTOINCREMENT,
+            "UserId" INTEGER NOT NULL,
+            "BookId" INTEGER NOT NULL,
+            "CurrentPage" INTEGER NOT NULL,
+            "TotalPages" INTEGER NOT NULL,
+            "IsCompleted" INTEGER NOT NULL,
+            "CompletedAt" TEXT NULL,
+            "StartedAt" TEXT NOT NULL,
+            "LastReadAt" TEXT NOT NULL,
+            CONSTRAINT "FK_ReadingProgress_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("UserId") ON DELETE CASCADE,
+            CONSTRAINT "FK_ReadingProgress_Books_BookId" FOREIGN KEY ("BookId") REFERENCES "Books" ("BookId") ON DELETE CASCADE
+        )
+        """,
+        """CREATE UNIQUE INDEX IF NOT EXISTS "IX_ReadingProgress_UserId_BookId" ON "ReadingProgress" ("UserId", "BookId")""",
+        """CREATE INDEX IF NOT EXISTS "IX_ReadingProgress_UserId_LastReadAt" ON "ReadingProgress" ("UserId", "LastReadAt")""",
+        """
+        CREATE TABLE IF NOT EXISTS "Quotes" (
+            "QuoteId" INTEGER NOT NULL CONSTRAINT "PK_Quotes" PRIMARY KEY AUTOINCREMENT,
+            "UserId" INTEGER NOT NULL,
+            "BookId" INTEGER NOT NULL,
+            "Text" TEXT NOT NULL,
+            "PageNumber" INTEGER NULL,
+            "Note" TEXT NULL,
+            "CreatedAt" TEXT NOT NULL,
+            "UpdatedAt" TEXT NOT NULL,
+            CONSTRAINT "FK_Quotes_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("UserId") ON DELETE CASCADE,
+            CONSTRAINT "FK_Quotes_Books_BookId" FOREIGN KEY ("BookId") REFERENCES "Books" ("BookId") ON DELETE CASCADE
+        )
+        """,
+        """CREATE INDEX IF NOT EXISTS "IX_Quotes_UserId_BookId" ON "Quotes" ("UserId", "BookId")"""
+    ];
 
     // Columns added to existing tables after the file was first created.
     // Existing rows keep their data: DueDate stays NULL, fines default to 0.

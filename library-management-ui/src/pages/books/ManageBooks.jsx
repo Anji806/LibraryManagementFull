@@ -1,17 +1,18 @@
-import { useCallback, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DeleteButton, EditButton } from '../../components/ui/RowActionButtons.jsx'
+import { BookPdfModal } from '../../components/books/BookPdfModal.jsx'
 import { ConfirmDialog, Modal } from '../../components/ui/Modal.jsx'
-import { EmptyState, FormError, PageHeader, ResourceView } from '../../components/ui/PageParts.jsx'
+import { EmptyState, ErrorState, FormError, LoadingState, PageHeader, ResourceView } from '../../components/ui/PageParts.jsx'
 import { useApiResource } from '../../hooks/useApiResource.js'
 import { useAuth } from '../../hooks/useAuth.js'
+import { useInfiniteBooks } from '../../hooks/useInfiniteBooks.js'
 import { useSingleFlight } from '../../hooks/useSingleFlight.js'
 import { useToast } from '../../hooks/useToast.js'
 import { getApiErrorMessage } from '../../services/api.js'
 import { getAuthors } from '../../services/authorService.js'
-import { createBook, deleteBook, getBooks, updateBook } from '../../services/bookService.js'
+import { createBook, deleteBook, updateBook } from '../../services/bookService.js'
 import { getCategories } from '../../services/categoryService.js'
-import { filterBooks } from '../../utils/books.js'
 import { handleTableKeyDown } from '../../utils/keyboard.js'
 import { PERMISSIONS, hasPermission } from '../../utils/roles.js'
 
@@ -219,10 +220,32 @@ export function ManageBooks() {
   const [query, setQuery] = useState('')
   const [editor, setEditor] = useState(null)
   const [toDelete, setToDelete] = useState(null)
+  const [pdfBook, setPdfBook] = useState(null)
   const [deleting, setDeleting] = useState(false)
 
-  const fetchBooks = useCallback(async () => filterBooks(await getBooks(), query), [query])
-  const books = useApiResource(fetchBooks, 'Could not load books.')
+  // Search as you type: the server filters, shortly after each keystroke; an empty box lists everything.
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(input.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [input])
+
+  const books = useInfiniteBooks(query)
+
+  // Load the next page when the sentinel below the table scrolls near the viewport.
+  const sentinelRef = useRef(null)
+  const { hasMore, loading, loadingMore, moreError, loadMore } = books
+  const itemCount = books.items.length
+  useEffect(() => {
+    const node = sentinelRef.current
+    if (!node || !hasMore || loading || loadingMore || moreError) return undefined
+    const observer = new IntersectionObserver(
+      (entries) => { if (entries.some((entry) => entry.isIntersecting)) loadMore() },
+      { rootMargin: '300px' },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [hasMore, loading, loadingMore, moreError, itemCount, loadMore])
+
   const lookups = useApiResource(fetchLookups, 'Could not load authors and categories.')
   const [authors, categories] = lookups.data ?? [[], []]
   const canDelete = hasPermission(role, PERMISSIONS.DELETE_BOOKS)
@@ -232,7 +255,7 @@ export function ManageBooks() {
     try {
       await deleteBook(toDelete.bookId)
       toast.success(`"${toDelete.title}" was deleted.`)
-      books.reload()
+      books.refresh()
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'The book could not be deleted.'))
     } finally {
@@ -281,11 +304,11 @@ export function ManageBooks() {
         )}
       </form>
       <ResourceView
-        resource={books}
-        isEmpty={!books.data?.length}
+        resource={{ loading: books.loading, error: books.error, reload: books.retry }}
+        isEmpty={!books.items.length}
         empty={<EmptyState title={query ? 'No matching books' : 'No books yet'} message='Use "Add book" to create one.' />}
       >
-        <div className="table-wrap">
+        <div className="table-wrap" aria-busy={books.searching} style={books.searching ? { opacity: 0.6 } : undefined}>
           <table className="data-table" aria-label="Books" onKeyDown={handleTableKeyDown}>
             <thead>
               <tr>
@@ -299,7 +322,7 @@ export function ManageBooks() {
               </tr>
             </thead>
             <tbody>
-              {books.data?.map((book) => (
+              {books.items.map((book) => (
                 <tr key={book.bookId}>
                   <td data-label="Title">
                     <Link to={`/books/${book.bookId}`}><strong>{book.title}</strong></Link>
@@ -318,6 +341,14 @@ export function ManageBooks() {
                     </span>
                   </td>
                   <td className="row-actions">
+                    <button
+                      className="secondary-button pdf-row-button"
+                      type="button"
+                      onClick={() => setPdfBook(book)}
+                      aria-label={`Manage the PDF of ${book.title}`}
+                    >
+                      PDF
+                    </button>
                     <EditButton entity="book" name={book.title} onClick={() => setEditor({ book })} />
                     {canDelete && (
                       <DeleteButton entity="book" name={book.title} onClick={() => setToDelete(book)} />
@@ -328,6 +359,11 @@ export function ManageBooks() {
             </tbody>
           </table>
         </div>
+        <div ref={sentinelRef} className="catalog-more" aria-live="polite">
+          {loadingMore && <LoadingState label="Loading more books..." />}
+          {moreError && <ErrorState message={moreError} onRetry={books.retry} />}
+          {!hasMore && !books.searching && <p className="catalog-end">You've reached the end of the catalog.</p>}
+        </div>
       </ResourceView>
       {editor && (
         <BookForm
@@ -337,10 +373,11 @@ export function ManageBooks() {
           onClose={() => setEditor(null)}
           onSaved={() => {
             setEditor(null)
-            books.reload()
+            books.refresh()
           }}
         />
       )}
+      {pdfBook && <BookPdfModal book={pdfBook} canRemove={canDelete} onClose={() => setPdfBook(null)} />}
       {toDelete && (
         <ConfirmDialog
           title="Delete this book?"

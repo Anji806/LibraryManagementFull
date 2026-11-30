@@ -1,0 +1,131 @@
+import {
+  DMSans_400Regular,
+  DMSans_500Medium,
+  DMSans_600SemiBold,
+  DMSans_700Bold,
+} from '@expo-google-fonts/dm-sans';
+import { Lora_400Regular } from '@expo-google-fonts/lora';
+import { PlayfairDisplay_600SemiBold, PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display';
+import { useFonts } from 'expo-font';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+
+import { useTheme } from '@/hooks/use-theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAuthStore } from '@/store/authStore';
+import { flushAllPending } from '@/services/pendingProgress';
+import { useFavoritesStore } from '@/store/favoritesStore';
+
+SplashScreen.preventAutoHideAsync();
+
+function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        // Retrying a 4xx (bad request, forbidden, not found) cannot succeed; only retry network/server errors.
+        retry: (failureCount, error) =>
+          failureCount < 2 && !(isAxiosError(error) && (error.response?.status ?? 500) < 500),
+      },
+    },
+  });
+}
+
+function Navigation() {
+  const scheme = useColorScheme();
+  const theme = useTheme();
+  const status = useAuthStore((state) => state.status);
+  const role = useAuthStore((state) => state.user?.role);
+
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: theme.background,
+      card: theme.background,
+      text: theme.text,
+      border: theme.border,
+      primary: theme.primary,
+    },
+  };
+
+  return (
+    <ThemeProvider value={navTheme}>
+      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={status === 'signedIn'}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="reader/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="quotes" />
+          <Stack.Screen name="preview/[id]" />
+          <Stack.Screen name="progress/[id]" />
+          <Stack.Screen
+            name="book/[id]"
+            options={{ headerShown: true, headerTransparent: true, headerTitle: '', headerBackButtonDisplayMode: 'minimal' }}
+          />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'signedIn' && role === 'Admin'}>
+          <Stack.Screen name="admin/users" />
+          <Stack.Screen name="admin/login-history" />
+          <Stack.Screen name="admin/notifications" />
+          <Stack.Screen name="admin/email-test" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+      </Stack>
+    </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  const [queryClient] = useState(createQueryClient);
+  const status = useAuthStore((state) => state.status);
+  const userId = useAuthStore((state) => state.user?.userId);
+  const hydrate = useAuthStore((state) => state.hydrate);
+  const [fontsLoaded, fontError] = useFonts({
+    PlayfairDisplay_600SemiBold,
+    PlayfairDisplay_700Bold,
+    DMSans_400Regular,
+    DMSans_500Medium,
+    DMSans_600SemiBold,
+    DMSans_700Bold,
+    Lora_400Regular,
+  });
+
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+
+  const ready = status !== 'loading' && (fontsLoaded || fontError !== null);
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  // Cached data and favorites belong to the signed-in user.
+  useEffect(() => {
+    if (status === 'signedOut') {
+      queryClient.clear();
+      useFavoritesStore.getState().reset();
+    } else if (status === 'signedIn' && userId !== undefined) {
+      void useFavoritesStore.getState().load(userId);
+      // Reading positions that could not be sent last time (offline, app closed) go out now.
+      void flushAllPending(userId).then((sent) => {
+        if (sent > 0) void queryClient.invalidateQueries({ queryKey: ['reading'] });
+      });
+    }
+  }, [status, userId, queryClient]);
+
+  if (!ready) return null;
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Navigation />
+    </QueryClientProvider>
+  );
+}

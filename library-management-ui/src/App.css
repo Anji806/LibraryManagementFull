@@ -3171,3 +3171,90 @@ span[style*='monospace'] {
     animation: none;
   }
 }
+
+/* Infinite-scroll footer under the catalog table. */
+.catalog-more {
+  min-height: 1px;
+  margin-top: 8px;
+}
+
+.catalog-end {
+  margin: 12px 0 4px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* Manage books: upload the complete PDF of a book. */
+.pdf-row-button {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.pdf-panel {
+  display: grid;
+  gap: 14px;
+  min-width: min(440px, 80vw);
+}
+
+.pdf-book {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.pdf-book span,
+.pdf-none,
+.pdf-hint {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin: 0;
+}
+
+.pdf-details {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.pdf-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pdf-details dt {
+  color: var(--text-muted);
+}
+
+.pdf-details dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.pdf-pick {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.pdf-progress {
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.pdf-progress span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 120ms ease;
+}

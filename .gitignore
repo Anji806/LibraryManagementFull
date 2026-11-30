@@ -15,3 +15,5 @@ LibraryManagement/obj/
 .env
 .env.local
 .validation/
+# Uploaded book PDFs (never commit them)
+**/App_Data/

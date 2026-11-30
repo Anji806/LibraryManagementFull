@@ -32,6 +32,10 @@ public class LibraryApiFactory : WebApplicationFactory<Program>
     private readonly string _connectionString =
         $"DataSource=file:{Guid.NewGuid():N}?mode=memory&cache=shared;Foreign Keys=True";
 
+    /// <summary>Where this test host stores uploaded book PDFs.</summary>
+    public string BookFilesRoot { get; } =
+        Path.Combine(Path.GetTempPath(), "lm-test-book-files-" + Guid.NewGuid().ToString("N"));
+
     private readonly SqliteConnection? _connection;
     private readonly string? _postgresAdminConnection;
     private readonly string? _postgresConnection;
@@ -101,7 +105,10 @@ public class LibraryApiFactory : WebApplicationFactory<Program>
                 ["ConnectionStrings:DefaultConnection"] =
                     _postgresConnection ?? "Host=localhost;Database=unused",
                 // The test database is created below, not by the app.
-                ["Database:MigrateOnStartup"] = "false"
+                ["Database:MigrateOnStartup"] = "false",
+                // PDF uploads go to a throw-away folder, with a small size limit so the limit is cheap to test.
+                ["BookFiles:RootPath"] = BookFilesRoot,
+                ["BookFiles:MaxSizeMegabytes"] = "1"
             });
         });
 

@@ -1,6 +1,8 @@
-﻿using LibraryManagement.DTOs.Books;
+﻿using LibraryManagement.Data;
+using LibraryManagement.DTOs.Books;
 using LibraryManagement.Models;
 using LibraryManagement.Repositories.Interfaces;
+using LibraryManagement.Services.BookFiles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,15 +15,23 @@ namespace LibraryManagement.Controllers;
 public class BooksController : ControllerBase
 {
   
+    private const int MaxPageSize = 100;
+
     private readonly IBookRepository _bookRepository;
     private readonly IBorrowTransactionRepository _borrowRepository;
+    private readonly ApplicationDbContext _db;
+    private readonly IBookFileStorage _bookFiles;
 
     public BooksController(
         IBookRepository bookRepository,
-        IBorrowTransactionRepository borrowRepository)
+        IBorrowTransactionRepository borrowRepository,
+        ApplicationDbContext db,
+        IBookFileStorage bookFiles)
     {
         _bookRepository = bookRepository;
         _borrowRepository = borrowRepository;
+        _db = db;
+        _bookFiles = bookFiles;
     }
     // GET: api/books
     [HttpGet]
@@ -50,6 +60,68 @@ public class BooksController : ControllerBase
         });
 
         return Ok(result);
+    }
+
+    // GET: api/books/stats   (library totals for the Overview screens, without sending every book)
+    [HttpGet("stats")]
+    public async Task<IActionResult> GetStats()
+    {
+        var totalTitles = await _db.Books.CountAsync();
+        var totalCopies = await _db.Books.SumAsync(book => book.TotalCopies);
+        var availableCopies = await _db.Books.SumAsync(book => book.AvailableCopies);
+
+        return Ok(new BookStatsDto
+        {
+            TotalTitles = totalTitles,
+            TotalCopies = totalCopies,
+            AvailableCopies = availableCopies,
+            BorrowedCopies = Math.Max(0, totalCopies - availableCopies)
+        });
+    }
+
+    // GET: api/books/paged?page=1&pageSize=20&search=dotnet&availableOnly=false
+    [HttpGet("paged")]
+    public async Task<IActionResult> GetBooksPage(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? search = null,
+        [FromQuery] bool availableOnly = false,
+        [FromQuery] int? authorId = null,
+        [FromQuery] int? categoryId = null,
+        [FromQuery] string? sort = null)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
+
+        var (books, total) = await _bookRepository.GetPageAsync(
+            search, availableOnly, authorId, categoryId, sort, page, pageSize);
+
+        return Ok(new PagedBooksResponseDto
+        {
+            Items = books.Select(book => new BookResponseDto
+            {
+                BookId = book.BookId,
+                Title = book.Title,
+                ISBN = book.ISBN,
+                AuthorId = book.AuthorId,
+                AuthorName = book.Author.AuthorName,
+                CategoryId = book.CategoryId,
+                CategoryName = book.CategoryNames ?? book.Category.CategoryName,
+                TotalCopies = book.TotalCopies,
+                AvailableCopies = book.AvailableCopies,
+                PublishedYear = book.PublishedYear,
+                PreviewIntroduction = book.PreviewIntroduction,
+                PreviewTheme = book.PreviewTheme,
+                PreviewAbstract = book.PreviewAbstract,
+                PreviewMotto = book.PreviewMotto,
+                PreviewWhyRead = book.PreviewWhyRead,
+                CoverUrl = book.CoverUrl
+            }).ToList(),
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = total,
+            HasMore = (long)page * pageSize < total
+        });
     }
 
     // GET: api/books/1
@@ -256,11 +328,22 @@ public class BooksController : ControllerBase
             });
         }
 
+        // The PDF record goes with the book (cascade); remember its file so the bytes can be removed too.
+        var storedPdf = await _db.BookFiles.AsNoTracking()
+            .Where(f => f.BookId == id)
+            .Select(f => f.StoredFileName)
+            .FirstOrDefaultAsync();
+
         try
         {
             _bookRepository.Delete(book);
 
             await _bookRepository.SaveChangesAsync();
+
+            if (storedPdf != null)
+            {
+                try { _bookFiles.Delete(storedPdf); } catch { /* an orphan file is harmless */ }
+            }
         }
         catch (DbUpdateException)
         {

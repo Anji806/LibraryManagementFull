@@ -1,17 +1,16 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { EmptyState, PageHeader, ResourceView } from '../../components/ui/PageParts.jsx'
-import { useApiResource } from '../../hooks/useApiResource.js'
+import { EmptyState, ErrorState, LoadingState, PageHeader, ResourceView } from '../../components/ui/PageParts.jsx'
 import { useAuth } from '../../hooks/useAuth.js'
+import { useInfiniteBooks } from '../../hooks/useInfiniteBooks.js'
 import { useSingleFlight } from '../../hooks/useSingleFlight.js'
 import { useToast } from '../../hooks/useToast.js'
 import { getApiErrorMessage } from '../../services/api.js'
-import { getBooks } from '../../services/bookService.js'
+import { getBooksPage } from '../../services/bookService.js'
 import { borrowBook } from '../../services/borrowingService.js'
 import { getMyAvailabilityNotices, requestAvailabilityNotice } from '../../services/availabilityService.js'
 import { Modal } from '../../components/ui/Modal.jsx'
 import { BookPreview } from '../../components/books/BookPreview.jsx'
-import { filterBooks } from '../../utils/books.js'
 import { handleTableKeyDown } from '../../utils/keyboard.js'
 import { PERMISSIONS, ROLES, hasPermission } from '../../utils/roles.js'
 import { getBookPreviewContent } from '../../data/bookPreviewContent.js'
@@ -43,12 +42,12 @@ export function BookCatalog() {
     return () => { active = false }
   }, [role])
 
-  // Titles of available books, loaded once, for the scrolling search-bar ticker.
+  // Titles of a few available books, loaded once, for the scrolling search-bar ticker.
   useEffect(() => {
     let active = true
-    getBooks()
-      .then((all) => {
-        if (active) setAllTitles([...new Set(all.filter((b) => b.availableCopies > 0).map((b) => b.title))])
+    getBooksPage({ pageSize: 30, availableOnly: true })
+      .then(({ items }) => {
+        if (active) setAllTitles([...new Set(items.map((b) => b.title))])
       })
       .catch(() => { /* the ticker is optional */ })
     return () => { active = false }
@@ -61,11 +60,30 @@ export function BookCatalog() {
     return () => clearInterval(timer)
   }, [allTitles.length])
 
-  const fetchBooks = useCallback(
-    async () => filterBooks(await getBooks(), query),
-    [query],
-  )
-  const books = useApiResource(fetchBooks, 'Could not load books.')
+  // Search as you type: the server is queried shortly after each keystroke (adding or deleting
+  // characters), and an empty box shows the whole catalog again.
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(input.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [input])
+
+  const books = useInfiniteBooks(query)
+
+  // Load the next page when the sentinel below the table scrolls near the viewport.
+  // The observer is recreated after each page so a still-visible sentinel keeps loading.
+  const sentinelRef = useRef(null)
+  const { hasMore, loading, loadingMore, moreError, loadMore } = books
+  const itemCount = books.items.length
+  useEffect(() => {
+    const node = sentinelRef.current
+    if (!node || !hasMore || loading || loadingMore || moreError) return undefined
+    const observer = new IntersectionObserver(
+      (entries) => { if (entries.some((entry) => entry.isIntersecting)) loadMore() },
+      { rootMargin: '300px' },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [hasMore, loading, loadingMore, moreError, itemCount, loadMore])
 
   function handleSearch(event) {
     event.preventDefault()
@@ -81,7 +99,7 @@ export function BookCatalog() {
       toast.success(`You borrowed "${book.title}".`)
       setDetailsBook(null)
       setPreviewBook(null)
-      books.reload()
+      books.refresh()
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'The book could not be borrowed.'))
     } finally {
@@ -159,8 +177,8 @@ export function BookCatalog() {
         )}
       </form>
       <ResourceView
-        resource={books}
-        isEmpty={!books.data?.length}
+        resource={{ loading: books.loading, error: books.error, reload: books.retry }}
+        isEmpty={!books.items.length}
         empty={
           <EmptyState
             title={query ? 'No matching books' : 'No books yet'}
@@ -168,7 +186,7 @@ export function BookCatalog() {
           />
         }
       >
-        <div className="table-wrap">
+        <div className="table-wrap" aria-busy={books.searching} style={books.searching ? { opacity: 0.6 } : undefined}>
           <table className="data-table" aria-label="Book catalog" onKeyDown={handleTableKeyDown}>
             <thead>
               <tr>
@@ -181,7 +199,7 @@ export function BookCatalog() {
               </tr>
             </thead>
             <tbody>
-              {books.data?.map((book) => (
+              {books.items.map((book) => (
                 <tr key={book.bookId}>
                   <td data-label="Title">
                     <button
@@ -211,6 +229,11 @@ export function BookCatalog() {
               ))}
             </tbody>
           </table>
+        </div>
+        <div ref={sentinelRef} className="catalog-more" aria-live="polite">
+          {loadingMore && <LoadingState label="Loading more books..." />}
+          {moreError && <ErrorState message={moreError} onRetry={books.retry} />}
+          {!hasMore && !books.searching && <p className="catalog-end">You've reached the end of the catalog.</p>}
         </div>
       </ResourceView>
       {detailsBook && (

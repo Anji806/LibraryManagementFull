@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Reader</title>
+<style>
+  :root { --bg: #f7f3ea; --shade: rgba(27, 42, 34, 0.14); --canvas-filter: none; --paper: #ffffff; --sel: rgba(31, 77, 58, 0.35); }
+  body[data-theme="dark"]  { --bg: #0f1b15; --shade: rgba(0, 0, 0, 0.5); --canvas-filter: invert(0.9) hue-rotate(180deg) contrast(0.92); --paper: #101a14; --sel: rgba(127, 200, 160, 0.4); }
+  body[data-theme="sepia"] { --bg: #efe5cd; --shade: rgba(80, 60, 20, 0.2); --canvas-filter: sepia(0.35) saturate(0.9) brightness(0.97); --paper: #f6edd6; --sel: rgba(120, 80, 20, 0.3); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; transition: background 200ms; font-family: sans-serif; }
+  #scroller { position: absolute; inset: 0; overflow: hidden; touch-action: none; -webkit-overflow-scrolling: touch; }
+  #scroller.zoomed { overflow: auto; touch-action: pan-x pan-y; }
+  #scroller::-webkit-scrollbar { display: none; }
+  #sizer { display: flex; min-width: 100%; min-height: 100%; }
+  .pg { position: relative; margin: auto; background: var(--paper); box-shadow: 0 6px 24px var(--shade); transform-origin: 50% 50%; will-change: transform, opacity; transition: transform 160ms ease-out, opacity 160ms ease-out; }
+  .pg.instant { transition: none; }
+  .pg canvas { display: block; filter: var(--canvas-filter); }
+  .textLayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; opacity: 1; -webkit-user-select: text; user-select: text; }
+  .textLayer > span, .textLayer > br { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+  .textLayer ::selection { background: var(--sel); color: transparent; }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; transition: opacity 250ms; }
+  #loading.hidden { opacity: 0; }
+  #ghost { width: 70%; max-width: 420px; aspect-ratio: 0.7; border-radius: 6px; background: var(--shade); position: relative; overflow: hidden; }
+  #ghost::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.35), rgba(255,255,255,0)); animation: sweep 1.5s ease-in-out infinite; }
+  @keyframes sweep { to { transform: translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { #ghost::after { animation: none; } .pg { transition: none; } }
+</style>
+</head>
+<body data-theme="light">
+<div id="scroller"><div id="sizer"><div class="pg" id="pg" style="visibility:hidden"><canvas id="canvas"></canvas><div class="textLayer" id="text"></div></div></div></div>
+<div id="loading"><div id="ghost"></div></div>
+
+<script type="text/javascript">
+/*__PDFJS__*/
+</script>
+<script type="text/plain" id="pdf-worker-src">
+/*__WORKER__*/
+</script>
+<script type="text/javascript">
+(function () {
+  'use strict';
+
+  var pdfjsLib = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+  var scroller = document.getElementById('scroller');
+  var pg = document.getElementById('pg');
+  var canvas = document.getElementById('canvas');
+  var textLayer = document.getElementById('text');
+  var loadingEl = document.getElementById('loading');
+
+  var doc = null;
+  var pageCount = 0;
+  var page = 1;
+  var zoom = 1;
+  var token = 0;           // bumps whenever a newer render supersedes the one in flight
+  var renderTask = null;
+  var busy = false;
+  var chunks = [];
+
+  // ---- messaging to the app (React Native WebView, or the parent window on the web preview) ----
+  function post(message) {
+    var json = JSON.stringify(message);
+    if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) window.ReactNativeWebView.postMessage(json);
+    else if (window.parent && window.parent !== window) window.parent.postMessage({ __pdfViewer: message }, '*');
+  }
+
+  window.addEventListener('error', function (e) { post({ type: 'error', phase: 'script', message: String(e.message || e) }); });
+  window.addEventListener('unhandledrejection', function (e) { post({ type: 'error', phase: 'script', message: String((e.reason && e.reason.message) || e.reason) }); });
+
+  if (!pdfjsLib) { post({ type: 'error', phase: 'init', message: 'PDF engine did not load.' }); return; }
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(
+    new Blob([document.getElementById('pdf-worker-src').textContent], { type: 'text/javascript' })
+  );
+
+  // ---- rendering ----
+  function clampPage(n) { return Math.max(1, Math.min(pageCount || 1, Math.round(n) || 1)); }
+
+  function renderPage(n) {
+    var myToken = ++token;
+    if (renderTask) { try { renderTask.cancel(); } catch (e) {} renderTask = null; }
+
+    return doc.getPage(n).then(function (p) {
+      if (myToken !== token) return false;
+      var base = p.getViewport({ scale: 1 });
+      var fit = Math.min(scroller.clientWidth / base.width, scroller.clientHeight / base.height);
+      var viewport = p.getViewport({ scale: fit * zoom });
+
+      // Sharp on high-density screens, but never so many pixels that a phone runs out of memory.
+      var out = Math.min(window.devicePixelRatio || 1, 3);
+      while (out > 1 && viewport.width * out * viewport.height * out > 16e6) out -= 0.25;
+
+      var next = document.createElement('canvas');
+      next.width = Math.floor(viewport.width * out);
+      next.height = Math.floor(viewport.height * out);
+      var ctx = next.getContext('2d', { alpha: false });
+      renderTask = p.render({ canvasContext: ctx, viewport: viewport, transform: out !== 1 ? [out, 0, 0, out, 0, 0] : null });
+
+      return renderTask.promise.then(function () {
+        if (myToken !== token) return false;
+        next.style.width = viewport.width + 'px';
+        next.style.height = viewport.height + 'px';
+        next.id = 'canvas';
+        canvas.replaceWith(next);
+        canvas = next;
+        pg.style.width = viewport.width + 'px';
+        pg.style.height = viewport.height + 'px';
+        textLayer.innerHTML = '';
+        textLayer.style.width = viewport.width + 'px';
+        textLayer.style.height = viewport.height + 'px';
+        pg.style.visibility = 'visible';
+
+        // The selectable text sits on top of the picture; it is what lets readers save a quotation.
+        return p.getTextContent().then(function (content) {
+          if (myToken !== token) return true;
+          var task = pdfjsLib.renderTextLayer({ textContentSource: content, container: textLayer, viewport: viewport, textDivs: [] });
+          return (task && task.promise ? task.promise : Promise.resolve()).then(function () { return true; });
+        });
+      });
+    });
+  }
+
+  function showLoading(on) { loadingEl.classList.toggle('hidden', !on); }
+
+  // Moves to a page with a short slide, keeping the old page on screen until the new one is drawn.
+  function goTo(n, direction) {
+    if (!doc) return Promise.resolve();
+    n = clampPage(n);
+    if (n === page && pg.style.visibility === 'visible' && direction === undefined) return Promise.resolve();
+    var animate = direction !== undefined && zoom === 1;
+    var travel = scroller.clientWidth * 0.12;
+
+    function swap() {
+      page = n;
+      return renderPage(n).then(function (ok) {
+        if (!ok) return;
+        scroller.scrollTop = 0; scroller.scrollLeft = 0;
+        if (animate) {
+          pg.classList.add('instant');
+          pg.style.transform = 'translateX(' + (direction > 0 ? travel : -travel) + 'px)';
+          pg.style.opacity = '0';
+          void pg.offsetWidth;
+          pg.classList.remove('instant');
+        }
+        pg.style.transform = ''; pg.style.opacity = '1';
+        showLoading(false);
+        post({ type: 'page', page: page, pages: pageCount });
+        if (page < pageCount) doc.getPage(page + 1).catch(function () {}); // warm the next page
+      });
+    }
+
+    if (animate) {
+      pg.style.transform = 'translateX(' + (direction > 0 ? -travel : travel) + 'px)';
+      pg.style.opacity = '0';
+      return new Promise(function (resolve) { setTimeout(resolve, 120); }).then(swap);
+    }
+    return swap();
+  }
+
+  function setZoom(z, focus) {
+    z = Math.max(1, Math.min(5, z));
+    if (!doc || Math.abs(z - zoom) < 0.01) { return Promise.resolve(); }
+    // Keep whatever is at the centre of the screen at the centre after the zoom.
+    var cx = (scroller.scrollLeft + scroller.clientWidth / 2) / Math.max(1, scroller.scrollWidth);
+    var cy = (scroller.scrollTop + scroller.clientHeight / 2) / Math.max(1, scroller.scrollHeight);
+    if (focus) { cx = focus.x; cy = focus.y; }
+    zoom = z;
+    scroller.classList.toggle('zoomed', zoom > 1.01);
+    return renderPage(page).then(function () {
+      scroller.scrollLeft = cx * scroller.scrollWidth - scroller.clientWidth / 2;
+      scroller.scrollTop = cy * scroller.scrollHeight - scroller.clientHeight / 2;
+      post({ type: 'zoom', zoom: zoom });
+    });
+  }
+
+  // ---- opening documents ----
+  function afterOpen(pdf, startPage) {
+    doc = pdf;
+    pageCount = pdf.numPages;
+    page = clampPage(startPage || 1);
+    post({ type: 'ready', pages: pageCount });
+    return renderPage(page).then(function () {
+      showLoading(false);
+      post({ type: 'page', page: page, pages: pageCount });
+    });
+  }
+
+  function fail(err) {
+    post({
+      type: 'error', phase: 'load', name: err && err.name,
+      message: err && err.name === 'PasswordException' ? 'This PDF is password-protected.' :
+               err && err.name === 'InvalidPDFException' ? 'This file is not a valid PDF.' :
+               String((err && err.message) || err || 'The PDF could not be opened.')
+    });
+  }
+
+  function load(params, startPage) {
+    params.isEvalSupported = false;   // a known PDF.js hardening step: never evaluate font programs as script
+    params.enableXfa = false;
+    var task = pdfjsLib.getDocument(params);
+    task.onProgress = function (p) { post({ type: 'loading', loaded: p.loaded, total: p.total || 0 }); };
+    return task.promise.then(function (pdf) { return afterOpen(pdf, startPage); }).catch(fail);
+  }
+
+  function b64ToBytes(b64) {
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  window.__viewer = {
+    // Opens a PDF by URL (a file:// path on the phone).
+    open: function (url, startPage) { return load({ url: url, rangeChunkSize: 131072 }, startPage); },
+    // Web preview: the app passes the downloaded bytes.
+    openBuffer: function (buffer, startPage) { return load({ data: new Uint8Array(buffer) }, startPage); },
+    // Fallback when the page may not read the file path: the app sends base64 in pieces.
+    beginData: function () { chunks = []; },
+    appendData: function (b64) { chunks.push(b64ToBytes(b64)); },
+    finishData: function (startPage) {
+      var total = 0; chunks.forEach(function (c) { total += c.length; });
+      var all = new Uint8Array(total), at = 0;
+      chunks.forEach(function (c) { all.set(c, at); at += c.length; });
+      chunks = [];
+      return load({ data: all }, startPage);
+    },
+    goTo: function (n) { return goTo(n, n === page ? undefined : (n > page ? 1 : -1)); },
+    next: function () { if (page < pageCount) return goTo(page + 1, 1); },
+    prev: function () { if (page > 1) return goTo(page - 1, -1); },
+    zoomBy: function (factor) { return setZoom(zoom * factor); },
+    setZoom: function (z) { return setZoom(z); },
+    setTheme: function (t) { document.body.setAttribute('data-theme', t === 'dark' || t === 'sepia' ? t : 'light'); },
+    clearSelection: function () { var s = window.getSelection(); if (s) s.removeAllRanges(); }
+  };
+
+  // ---- selected text -> the app can offer "Save quote" ----
+  var selTimer = null;
+  var lastSelection = '';
+  document.addEventListener('selectionchange', function () {
+    clearTimeout(selTimer);
+    selTimer = setTimeout(function () {
+      var s = window.getSelection();
+      var text = s ? s.toString().replace(/\s+/g, ' ').trim() : '';
+      if (text !== lastSelection) {
+        lastSelection = text;
+        post({ type: 'selection', text: text, page: page });
+      }
+    }, 150);
+  });
+  function hasSelection() { return lastSelection.length > 0; }
+
+  // ---- touch: swipe to turn pages, tap zones, double-tap and pinch zoom ----
+  var t0 = null;            // one-finger gesture in progress
+  var pinch = null;         // two-finger gesture in progress
+  var lastTap = { time: 0, x: 0, y: 0 };
+
+  function dist(a, b) { return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
+
+  scroller.addEventListener('touchstart', function (e) {
+    if (e.touches.length === 2) {
+      t0 = null;
+      pinch = { start: dist(e.touches[0], e.touches[1]), ratio: 1,
+                cx: (e.touches[0].clientX + e.touches[1].clientX) / 2, cy: (e.touches[0].clientY + e.touches[1].clientY) / 2 };
+      var r = pg.getBoundingClientRect();
+      pg.classList.add('instant');
+      pg.style.transformOrigin = (pinch.cx - r.left) + 'px ' + (pinch.cy - r.top) + 'px';
+    } else if (e.touches.length === 1 && !pinch) {
+      t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, time: Date.now(), dx: 0, dy: 0, swiping: false };
+    }
+  }, { passive: true });
+
+  scroller.addEventListener('touchmove', function (e) {
+    if (pinch && e.touches.length === 2) {
+      pinch.ratio = Math.max(1 / zoom, Math.min(5 / zoom, dist(e.touches[0], e.touches[1]) / pinch.start));
+      pg.style.transform = 'scale(' + pinch.ratio + ')';
+      return;
+    }
+    if (!t0 || e.touches.length !== 1) return;
+    t0.dx = e.touches[0].clientX - t0.x;
+    t0.dy = e.touches[0].clientY - t0.y;
+    // Only a mostly-horizontal drag turns the page, and never while text is selected (the handles need the drag).
+    if (zoom === 1 && !hasSelection() && !t0.swiping && Math.abs(t0.dx) > 12 && Math.abs(t0.dx) > Math.abs(t0.dy) * 1.4) t0.swiping = true;
+    if (t0.swiping) {
+      pg.classList.add('instant');
+      pg.style.transform = 'translateX(' + (t0.dx * 0.6) + 'px)';
+      pg.style.opacity = String(Math.max(0.35, 1 - Math.abs(t0.dx) / (scroller.clientWidth * 1.4)));
+    }
+  }, { passive: true });
+
+  scroller.addEventListener('touchend', function (e) {
+    if (pinch) {
+      if (e.touches.length < 2) {
+        var ratio = pinch.ratio;
+        var r = pg.getBoundingClientRect();
+        var focus = { x: (pinch.cx - r.left) / r.width, y: (pinch.cy - r.top) / r.height };
+        pinch = null;
+        pg.style.transform = ''; pg.style.transformOrigin = '50% 50%';
+        pg.classList.remove('instant');
+        if (Math.abs(ratio - 1) > 0.03) setZoom(zoom * ratio, focus);
+      }
+      return;
+    }
+    if (!t0) return;
+    var g = t0; t0 = null;
+    var elapsed = Date.now() - g.time;
+    pg.classList.remove('instant');
+
+    if (g.swiping) {
+      var fast = Math.abs(g.dx) / Math.max(1, elapsed) > 0.5;
+      if (Math.abs(g.dx) > scroller.clientWidth * 0.2 || (fast && Math.abs(g.dx) > 40)) {
+        var dir = g.dx < 0 ? 1 : -1;
+        if ((dir > 0 && page < pageCount) || (dir < 0 && page > 1)) { goTo(page + dir, dir); return; }
+      }
+      pg.style.transform = ''; pg.style.opacity = '1';   // snap back
+      return;
+    }
+
+    var moved = Math.hypot(g.dx, g.dy);
+    if (moved < 10 && elapsed < 350) {
+      if (hasSelection()) return;   // a tap while text is selected only dismisses the selection
+      var now = Date.now();
+      if (now - lastTap.time < 300 && Math.hypot(g.x - lastTap.x, g.y - lastTap.y) < 40) {
+        lastTap.time = 0;
+        var r2 = pg.getBoundingClientRect();
+        setZoom(zoom > 1.01 ? 1 : 2.5, { x: (g.x - r2.left) / r2.width, y: (g.y - r2.top) / r2.height });
+        return;
+      }
+      lastTap = { time: now, x: g.x, y: g.y };
+      var w = scroller.clientWidth;
+      var zone = g.x < w * 0.22 ? 'left' : g.x > w * 0.78 ? 'right' : 'center';
+      // A single tap is confirmed after the double-tap window so zooming does not also turn the page.
+      var stamp = now;
+      setTimeout(function () { if (lastTap.time === stamp) post({ type: 'tap', zone: zone }); }, 310);
+    }
+  }, { passive: true });
+
+  scroller.addEventListener('touchcancel', function () {
+    t0 = null; pinch = null; pg.classList.remove('instant'); pg.style.transform = ''; pg.style.opacity = '1';
+  }, { passive: true });
+
+  // Desktop browsers (the web preview): wheel / keys / click.
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') window.__viewer.next();
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') window.__viewer.prev();
+  });
+  scroller.addEventListener('click', function (e) {
+    if (e.pointerType === 'touch' || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return;
+    if (hasSelection()) return;
+    var w = scroller.clientWidth;
+    post({ type: 'tap', zone: e.clientX < w * 0.22 ? 'left' : e.clientX > w * 0.78 ? 'right' : 'center' });
+  });
+
+  // Rotation or window resize: draw the page again at the new size.
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { if (doc) renderPage(page); }, 200);
+  });
+
+  post({ type: 'boot' });
+})();
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@ using LibraryManagement.Helpers;
 using LibraryManagement.Repositories.Implementations;
 using LibraryManagement.Repositories.Interfaces;
 using LibraryManagement.Services;
+using LibraryManagement.Services.BookFiles;
 using LibraryManagement.Services.Implementations;
 using LibraryManagement.Services.Interfaces;
 using LibraryManagement.Realtime;
@@ -41,16 +42,30 @@ builder.Services.AddControllers()
 // ==================================================
 
 
+var allowedOrigins = new List<string>
+{
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+    "https://astounding-quokka-a67be2.netlify.app",
+    "https://librarymangementborrows.netlify.app"
+};
+
+if (builder.Environment.IsDevelopment())
+{
+    // The mobile app (LibraryManagement.Mobile) opened in a browser through Expo's web preview.
+    // Native Android/iOS apps are not subject to CORS, so production needs none of these.
+    allowedOrigins.AddRange(
+        "http://localhost:8081",
+        "http://127.0.0.1:8081",
+        "http://localhost:19006");
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins(
-                "http://localhost:5173",
-                "http://localhost:3000",
-                "http://127.0.0.1:5173",
-                "https://astounding-quokka-a67be2.netlify.app",
-                "https://librarymangementborrows.netlify.app")
+        policy.WithOrigins(allowedOrigins.ToArray())
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -129,6 +144,12 @@ builder.Services.AddScoped<INotificationDispatcher, NotificationDispatcher>();
 builder.Services.AddScoped<ILoanNotificationService, LoanNotificationService>();
 builder.Services.AddScoped<IAvailabilityService, AvailabilityService>();
 builder.Services.AddHostedService<NotificationBackgroundService>();
+
+// Complete PDF reading copies of books (section "BookFiles"). The bytes go to file storage,
+// the database only keeps a reference.
+builder.Services.Configure<BookFileOptions>(
+    builder.Configuration.GetSection(BookFileOptions.SectionName));
+builder.Services.AddSingleton<IBookFileStorage, LocalBookFileStorage>();
 
 // Google sign-in (section "GoogleAuth").
 builder.Services.Configure<GoogleAuthOptions>(
