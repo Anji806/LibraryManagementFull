@@ -20,7 +20,7 @@ import { StaffRow } from './staff-row';
 const openBook = (bookId: number) => router.push({ pathname: '/book/[id]', params: { id: String(bookId) } });
 
 // Staff choose an available book and issue it to the selected member.
-export function IssuePanel({ memberId }: { memberId: number }) {
+export function IssuePanel({ memberId, memberName }: { memberId: number; memberName: string }) {
   const [input, setInput] = useState('');
   const search = useDebouncedValue(input.trim(), 300);
   const books = useBooks({ search, availableOnly: true });
@@ -28,14 +28,14 @@ export function IssuePanel({ memberId }: { memberId: number }) {
   const [issuingId, setIssuingId] = useState<number | null>(null);
 
   function confirmIssue(bookId: number, title: string) {
-    Alert.alert('Issue this book?', `"${title}" will be lent to member #${memberId}.`, [
+    Alert.alert('Issue this book?', `"${title}" will be lent to ${memberName}.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Issue',
         onPress: () => {
           setIssuingId(bookId);
           borrow.mutate(bookId, {
-            onSuccess: () => Alert.alert('Book issued', `"${title}" was lent to member #${memberId}.`),
+            onSuccess: () => Alert.alert('Book issued', `"${title}" was lent to ${memberName}.`),
             onError: (error) => Alert.alert('The book could not be issued', getApiErrorMessage(error)),
             onSettled: () => setIssuingId(null),
           });
@@ -88,7 +88,7 @@ export function IssuePanel({ memberId }: { memberId: number }) {
 }
 
 // A member's books on loan, ready to be returned.
-export function ReturnsPanel({ memberId }: { memberId: number }) {
+export function ReturnsPanel({ memberId, memberName }: { memberId: number; memberName: string }) {
   const loans = useActiveLoans(memberId);
   const giveBack = useReturn();
   const [returningId, setReturningId] = useState<number | null>(null);
@@ -113,7 +113,7 @@ export function ReturnsPanel({ memberId }: { memberId: number }) {
   if (loans.isPending) return <SkeletonLoanList count={3} />;
   if (loans.isError) return <ErrorView message={getApiErrorMessage(loans.error, 'Could not load the loans.')} onRetry={() => void loans.refetch()} />;
   if (loans.data.length === 0) {
-    return <EmptyView icon="bookmarks-outline" title="Nothing to return" message={`Member #${memberId} has no books on loan.`} />;
+    return <EmptyView icon="bookmarks-outline" title="Nothing to return" message={`${memberName} has no books on loan.`} />;
   }
 
   return (
@@ -126,13 +126,13 @@ export function ReturnsPanel({ memberId }: { memberId: number }) {
 }
 
 // A member's complete borrowing history (the web "Member lookup").
-export function MemberHistoryPanel({ memberId }: { memberId: number }) {
+export function MemberHistoryPanel({ memberId, memberName }: { memberId: number; memberName: string }) {
   const history = useLoanHistory(memberId);
 
   if (history.isPending) return <SkeletonLoanList count={3} active={false} />;
   if (history.isError) return <ErrorView message={getApiErrorMessage(history.error, 'Could not load the history.')} onRetry={() => void history.refetch()} />;
   if (history.data.length === 0) {
-    return <EmptyView icon="time-outline" title="No borrowing history" message={`Member #${memberId} has not borrowed any books.`} />;
+    return <EmptyView icon="time-outline" title="No borrowing history" message={`${memberName} has not borrowed any books.`} />;
   }
 
   return (

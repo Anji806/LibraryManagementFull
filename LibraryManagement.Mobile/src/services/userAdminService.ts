@@ -1,8 +1,14 @@
 import type { AuthResponse, Role } from '@/types/api';
-import type { UserAccount } from '@/types/staff';
+import type { MemberOption, UserAccount } from '@/types/staff';
 import api from './api';
 
 // Admin only: manage accounts and roles (the API answers 403 to anyone else).
+
+// Admin and Librarian: the active members, so staff pick one by name instead of typing an ID.
+export async function getMembers(): Promise<MemberOption[]> {
+  const { data } = await api.get<MemberOption[]>('/members');
+  return data;
+}
 
 export async function getUsers(): Promise<UserAccount[]> {
   const { data } = await api.get<UserAccount[]>('/users');

@@ -1,99 +1,49 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useUsers } from '@/hooks/use-staff';
-import { useTheme } from '@/hooks/use-theme';
-import { useAuthStore } from '@/store/authStore';
+import { useMembers } from '@/hooks/use-staff';
 import { Button } from '../button';
-import { TextField } from '../text-field';
 import { ThemedText } from '../themed-text';
-import { Radius, Shadow } from '@/constants/theme';
 import { PickerField } from './picker-field';
 
 type Props = { memberId: number | null; onSelect: (memberId: number | null) => void };
 
-// Staff act on a member's behalf, so they choose one first. Like the web app: an Admin picks from the list of
-// members; a Librarian, who cannot list accounts, enters the member's ID number.
+// Staff act on a member's behalf, so they choose one first: a dropdown of the active members (searchable by name or
+// email), the same for Admin and Librarian. Nobody has to remember a member ID.
 export function MemberPicker({ memberId, onSelect }: Props) {
-  const theme = useTheme();
-  const role = useAuthStore((state) => state.user?.role);
-
-  const admin = role === 'Admin';
-  const users = useUsers(admin);
-  const [idText, setIdText] = useState('');
-
-  const members = (users.data ?? []).filter((user) => user.role === 'Member');
-
-  if (admin) {
-    return (
-      <View style={styles.wrap}>
-        <PickerField
-          label="Select member"
-          value={memberId ?? undefined}
-          placeholder={users.isPending ? 'Loading members…' : 'Choose a member'}
-          disabled={users.isPending}
-          options={members.map((member) => ({
-            value: member.userId,
-            label: member.fullName,
-            detail: `${member.email}${member.isActive ? '' : ' · inactive'}`,
-          }))}
-          onChange={onSelect}
-        />
-        {users.isError ? (
-          <ThemedText type="caption" themeColor="danger">
-            The members could not be loaded.
-          </ThemedText>
-        ) : null}
-      </View>
-    );
-  }
-
-  if (memberId !== null) {
-    return (
-      <View style={[styles.chosen, Shadow.card, { backgroundColor: theme.backgroundElement }]}>
-        <Ionicons name="person-circle-outline" size={26} color={theme.primary} />
-        <View style={styles.chosenText}>
-          <ThemedText type="caption" themeColor="textSecondary">
-            Member ID
-          </ThemedText>
-          <ThemedText type="bodyStrong">#{memberId}</ThemedText>
-        </View>
-        <Button
-          title="Change"
-          variant="secondary"
-          compact
-          onPress={() => {
-            setIdText('');
-            onSelect(null);
-          }}
-        />
-      </View>
-    );
-  }
-
-  const id = Number(idText);
-  const valid = Number.isInteger(id) && id > 0;
+  const members = useMembers();
 
   return (
     <View style={styles.wrap}>
-      <TextField
-        label="Member ID"
-        icon="person-outline"
-        value={idText}
-        onChangeText={(text) => setIdText(text.replace(/\D/g, '').slice(0, 9))}
-        keyboardType="number-pad"
-        placeholder="Enter the member's ID number"
-        returnKeyType="go"
-        onSubmitEditing={() => valid && onSelect(id)}
+      <PickerField
+        label="Member"
+        value={memberId ?? undefined}
+        placeholder={members.isPending ? 'Loading members…' : 'Choose a member'}
+        disabled={members.isPending}
+        options={(members.data ?? []).map((member) => ({
+          value: member.userId,
+          label: member.fullName,
+          detail: member.email,
+        }))}
+        onChange={onSelect}
       />
-      <Button title="Find member" disabled={!valid} onPress={() => onSelect(id)} />
+      {members.isSuccess && members.data.length === 0 ? (
+        <ThemedText type="caption" themeColor="textSecondary">
+          There are no active members yet.
+        </ThemedText>
+      ) : null}
+      {members.isError ? (
+        <View style={styles.error}>
+          <ThemedText type="caption" themeColor="danger">
+            The members could not be loaded.
+          </ThemedText>
+          <Button title="Try again" variant="secondary" compact onPress={() => void members.refetch()} />
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
-  chosen: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: Radius.lg },
-  chosenText: { flex: 1 },
+  error: { gap: 8, alignItems: 'flex-start' },
 });

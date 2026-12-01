@@ -8,14 +8,15 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { IssuePanel, MemberHistoryPanel, ReturnsPanel } from '@/components/staff/lending-panels';
 import { MemberPicker } from '@/components/staff/member-picker';
 import { ThemedText } from '@/components/themed-text';
+import { useMembers } from '@/hooks/use-staff';
 import { useTheme } from '@/hooks/use-theme';
 
 type Section = 'issue' | 'returns' | 'members';
 
 const DESCRIPTIONS: Record<Section, string> = {
-  issue: 'Select a member, choose an available book, and issue it.',
-  returns: 'Select a member to process their book returns.',
-  members: 'Find a member and review their full borrowing history.',
+  issue: 'Choose a member, then pick an available book to issue.',
+  returns: 'Choose a member to process their book returns.',
+  members: 'Choose a member to see their borrowing history.',
 };
 
 // Staff (Admin and Librarian): lend books to members, process returns and look members up (the web "Borrowing",
@@ -29,6 +30,8 @@ function LendingContent({ initial }: { initial: Section }) {
   const theme = useTheme();
   const [section, setSection] = useState<Section>(initial);
   const [memberId, setMemberId] = useState<number | null>(null);
+  const members = useMembers();
+  const memberName = members.data?.find((member) => member.userId === memberId)?.fullName ?? `member #${memberId}`;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
@@ -49,11 +52,17 @@ function LendingContent({ initial }: { initial: Section }) {
 
         {memberId === null ? (
           <ThemedText themeColor="textSecondary" style={styles.hint}>
-            {section === 'members' ? 'Select a member above to view their borrowing history.' : 'Select a member above to continue.'}
+            {section === 'members' ? 'Choose a member above to view their borrowing history.' : 'Choose a member above to continue.'}
           </ThemedText>
         ) : (
           <View key={`${section}-${memberId}`}>
-            {section === 'issue' ? <IssuePanel memberId={memberId} /> : section === 'returns' ? <ReturnsPanel memberId={memberId} /> : <MemberHistoryPanel memberId={memberId} />}
+            {section === 'issue' ? (
+              <IssuePanel memberId={memberId} memberName={memberName} />
+            ) : section === 'returns' ? (
+              <ReturnsPanel memberId={memberId} memberName={memberName} />
+            ) : (
+              <MemberHistoryPanel memberId={memberId} memberName={memberName} />
+            )}
           </View>
         )}
       </ScrollView>

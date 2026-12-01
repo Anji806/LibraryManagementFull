@@ -11,6 +11,13 @@ export interface UserAccount {
   address: string;
 }
 
+// A member as listed for staff (GET /members): active members only.
+export interface MemberOption {
+  userId: number;
+  fullName: string;
+  email: string;
+}
+
 export interface BookInput {
   title: string;
   /** Only sent when creating: a book's ISBN cannot be changed afterwards. */
