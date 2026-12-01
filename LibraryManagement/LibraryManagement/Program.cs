@@ -320,28 +320,28 @@ using (var scope = app.Services.CreateScope())
 
     try
     {
-        Console.WriteLine("===== DATABASE DIAGNOSTICS =====");
+        //Console.WriteLine("===== DATABASE DIAGNOSTICS =====");
 
-        Console.WriteLine(
-            $"Environment: {app.Environment.EnvironmentName}");
+        //Console.WriteLine(
+          //  $"Environment: {app.Environment.EnvironmentName}");
 
-        Console.WriteLine(
-            $"Provider: {db.Database.ProviderName}");
+        //Console.WriteLine(
+           // $"Provider: {db.Database.ProviderName}");
 
         var connection = db.Database.GetDbConnection();
 
-        Console.WriteLine(
-            $"Database: {connection.Database}");
+       // Console.WriteLine(
+         //   $"Database: {connection.Database}");
 
-        Console.WriteLine(
-            $"Host: {connection.DataSource}");
+       // Console.WriteLine(
+         //   $"Host: {connection.DataSource}");
 
         var connected = await db.Database.CanConnectAsync();
 
-        Console.WriteLine(
-            $"Database Connected: {connected}");
+       // Console.WriteLine(
+         //   $"Database Connected: {connected}");
 
-        Console.WriteLine("===== END DIAGNOSTICS =====");
+       // Console.WriteLine("===== END DIAGNOSTICS =====");
     }
     catch (Exception ex)
     {
