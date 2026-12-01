@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from 'r
 
 import { Radius, Shadow } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptics } from '@/utils/haptics';
 import { ThemedText } from './themed-text';
 
 type Props = Omit<PressableProps, 'children'> & {
@@ -13,7 +14,7 @@ type Props = Omit<PressableProps, 'children'> & {
   compact?: boolean;
 };
 
-export function Button({ title, variant = 'primary', icon, loading, compact, disabled, style, ...rest }: Props) {
+export function Button({ title, variant = 'primary', icon, loading, compact, disabled, style, onPress, ...rest }: Props) {
   const theme = useTheme();
   const inactive = disabled || loading;
 
@@ -28,6 +29,11 @@ export function Button({ title, variant = 'primary', icon, loading, compact, dis
       accessibilityLabel={title}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}
+      onPress={(event) => {
+        if (variant === 'danger') haptics.press();
+        else haptics.tap();
+        onPress?.(event);
+      }}
       style={(state) => [
         styles.base,
         compact && styles.compact,

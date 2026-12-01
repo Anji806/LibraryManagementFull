@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Radius, Shadow } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptics } from '@/utils/haptics';
 import { ThemedText } from './themed-text';
 
 type Props<T extends string> = {
@@ -21,7 +22,10 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
             key={option.value}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            onPress={() => onChange(option.value)}
+            onPress={() => {
+              if (!selected) haptics.select();
+              onChange(option.value);
+            }}
             style={[styles.item, selected && [Shadow.card, { backgroundColor: theme.backgroundElement }]]}>
             <ThemedText type="captionStrong" themeColor={selected ? 'text' : 'textSecondary'}>
               {option.label}

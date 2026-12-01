@@ -4,6 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { Radius, Shadow } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useFavoritesStore, useIsFavorite } from '@/store/favoritesStore';
+import { haptics } from '@/utils/haptics';
 
 type Props = { bookId: number; title: string; size?: number };
 
@@ -15,7 +16,12 @@ export function FavoriteButton({ bookId, title, size = 36 }: Props) {
 
   return (
     <Pressable
-      onPress={() => toggle(bookId)}
+      onPress={() => {
+        // firmer when adding, lighter when removing
+        if (favorite) haptics.tap();
+        else haptics.press();
+        toggle(bookId);
+      }}
       hitSlop={8}
       accessibilityRole="button"
       accessibilityState={{ selected: favorite }}

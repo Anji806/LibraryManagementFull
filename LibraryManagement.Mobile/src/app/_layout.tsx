@@ -5,7 +5,7 @@ import {
   CormorantGaramond_700Bold,
 } from '@expo-google-fonts/cormorant-garamond';
 import { useFonts } from 'expo-font';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -18,11 +18,16 @@ import { useAuthStore } from '@/store/authStore';
 import { flushAllPending } from '@/services/pendingProgress';
 import { getMyProfile } from '@/services/userService';
 import { useFavoritesStore } from '@/store/favoritesStore';
+import { haptics } from '@/utils/haptics';
 
 SplashScreen.preventAutoHideAsync();
 
 function createQueryClient() {
   return new QueryClient({
+    mutationCache: new MutationCache({
+      onSuccess: () => haptics.success(),
+      onError: () => haptics.error(),
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,

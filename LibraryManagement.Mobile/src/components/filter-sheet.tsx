@@ -4,6 +4,7 @@ import { Radius } from '@/constants/theme';
 import { useAuthors, useCategories } from '@/hooks/use-books';
 import { useTheme } from '@/hooks/use-theme';
 import type { BookSort } from '@/types/api';
+import { haptics } from '@/utils/haptics';
 import { Button } from './button';
 import { CategoryChip } from './category-chip';
 import { ThemedText } from './themed-text';
@@ -82,7 +83,10 @@ export function FilterSheet({ visible, value, onChange, onClose, resultCount }: 
             <ThemedText type="bodyStrong">Available books only</ThemedText>
             <Switch
               value={value.availableOnly}
-              onValueChange={(availableOnly) => onChange({ ...value, availableOnly })}
+              onValueChange={(availableOnly) => {
+                haptics.select();
+                onChange({ ...value, availableOnly });
+              }}
               trackColor={{ true: theme.primary }}
             />
           </View>

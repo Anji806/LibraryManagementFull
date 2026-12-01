@@ -3,6 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptics } from '@/utils/haptics';
 import { ThemedText } from './themed-text';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -35,7 +36,10 @@ export function CategoryChip({ label, selected, icon, onPress }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
-      onPress={onPress}
+      onPress={() => {
+        haptics.select();
+        onPress();
+      }}
       style={({ pressed }) => [
         styles.chip,
         {

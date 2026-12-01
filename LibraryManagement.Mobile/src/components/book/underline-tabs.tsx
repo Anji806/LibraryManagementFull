@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptics } from '@/utils/haptics';
 import { ThemedText } from '../themed-text';
 
 type Props<T extends string> = {
@@ -23,7 +24,10 @@ export function UnderlineTabs<T extends string>({ options, value, onChange }: Pr
             key={option.value}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            onPress={() => onChange(option.value)}
+            onPress={() => {
+              if (!selected) haptics.select();
+              onChange(option.value);
+            }}
             style={[styles.tab, selected && { borderBottomColor: theme.primary }]}>
             <ThemedText
               themeColor={selected ? 'primary' : 'textSecondary'}
