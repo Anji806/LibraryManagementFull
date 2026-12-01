@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '@/components/app-header';
 import { BookCard } from '@/components/book-card';
 import { CategoryChip } from '@/components/category-chip';
-import { FilterSheet, type CatalogFilters } from '@/components/filter-sheet';
+import { FilterSheet, NO_FILTERS, toggleId, type CatalogFilters } from '@/components/filter-sheet';
 import { SearchBar } from '@/components/search-bar';
 import { SkeletonBookGrid } from '@/components/skeleton/layouts';
 import { EmptyView, ErrorView } from '@/components/state-views';
@@ -39,7 +39,8 @@ function ExploreContent({ params }: { params: Params }) {
 
   const [input, setInput] = useState(params.q ?? '');
   const [filters, setFilters] = useState<CatalogFilters>({
-    categoryId: params.categoryId ? Number(params.categoryId) : undefined,
+    authorIds: [],
+    categoryIds: params.categoryId ? [Number(params.categoryId)] : [],
     availableOnly: params.available === '1',
     sort: params.sort === 'newest' || params.sort === 'title' ? (params.sort as BookSort) : undefined,
   });
@@ -50,8 +51,13 @@ function ExploreContent({ params }: { params: Params }) {
   const books = useBooks({ search, ...filters });
   const categories = useCategories();
 
-  const activeCount = (filters.sort ? 1 : 0) + (filters.availableOnly ? 1 : 0) + (filters.authorId !== undefined ? 1 : 0);
-  const filtered = !!search || filters.categoryId !== undefined || activeCount > 0;
+  // Each kind of filter counts once, however many authors or categories are chosen in it.
+  const activeCount =
+    (filters.sort ? 1 : 0) +
+    (filters.availableOnly ? 1 : 0) +
+    (filters.authorIds.length ? 1 : 0) +
+    (filters.categoryIds.length ? 1 : 0);
+  const filtered = !!search || activeCount > 0;
 
   const openBook = useCallback((book: Book) => {
     router.push({ pathname: '/book/[id]', params: { id: String(book.bookId) } });
@@ -87,13 +93,13 @@ function ExploreContent({ params }: { params: Params }) {
           }
         />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          <CategoryChip label="All" selected={filters.categoryId === undefined} onPress={() => setFilters({ ...filters, categoryId: undefined })} />
+          <CategoryChip label="All" selected={filters.categoryIds.length === 0} onPress={() => setFilters({ ...filters, categoryIds: [] })} />
           {categories.data?.map((category) => (
             <CategoryChip
               key={category.categoryId}
               label={category.categoryName}
-              selected={filters.categoryId === category.categoryId}
-              onPress={() => setFilters({ ...filters, categoryId: category.categoryId })}
+              selected={filters.categoryIds.includes(category.categoryId)}
+              onPress={() => setFilters({ ...filters, categoryIds: toggleId(filters.categoryIds, category.categoryId) })}
             />
           ))}
         </ScrollView>
@@ -128,7 +134,7 @@ function ExploreContent({ params }: { params: Params }) {
               actionLabel={filtered ? 'Clear filters' : undefined}
               onAction={() => {
                 setInput('');
-                setFilters({ availableOnly: false });
+                setFilters(NO_FILTERS);
               }}
             />
           }
@@ -150,7 +156,13 @@ function ExploreContent({ params }: { params: Params }) {
         />
       )}
 
-      <FilterSheet visible={sheetOpen} value={filters} onChange={setFilters} onClose={() => setSheetOpen(false)} />
+      <FilterSheet
+        visible={sheetOpen}
+        value={filters}
+        onChange={setFilters}
+        onClose={() => setSheetOpen(false)}
+        resultCount={books.isPending ? undefined : books.totalCount}
+      />
     </SafeAreaView>
   );
 }

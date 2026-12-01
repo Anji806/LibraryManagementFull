@@ -1,22 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
+import { ProfilePhotoSheet } from '@/components/profile/profile-photo-sheet';
 import { SkeletonProfile } from '@/components/skeleton/layouts';
 import { SkeletonBox } from '@/components/skeleton/skeleton';
 import { ThemedText } from '@/components/themed-text';
+import { UserAvatar } from '@/components/user-avatar';
 import { API_URL } from '@/constants/config';
 import { Radius, Shadow } from '@/constants/theme';
 import { useActiveLoans } from '@/hooks/use-loans';
 import { useTheme } from '@/hooks/use-theme';
 import { logout } from '@/services/authService';
-import { logoutAllDevices } from '@/services/userService';
+import { getMyProfile, logoutAllDevices } from '@/services/userService';
 import { useAuthStore } from '@/store/authStore';
 import { useFavoritesStore } from '@/store/favoritesStore';
 import { getApiErrorMessage } from '@/utils/errors';
@@ -51,17 +53,35 @@ function MenuRow({ icon, label, detail, loading, onPress }: { icon: IconName; la
 export default function ProfileScreen() {
   const theme = useTheme();
   const user = useAuthStore((state) => state.user);
+  const updateUser = useAuthStore((state) => state.updateUser);
   const clearSession = useAuthStore((state) => state.clearSession);
   const favoriteCount = useFavoritesStore((state) => state.ids.length);
   const loans = useActiveLoans(user?.userId);
   const [busy, setBusy] = useState<'one' | 'all' | null>(null);
+  const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
 
-  const initials = (user?.fullName ?? '?')
-    .split(/\s+/)
-    .map((part) => part.charAt(0))
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  // Sync latest profile fields (e.g. profilePhotoUrl) from the API on mount/user change.
+  useEffect(() => {
+    if (!user?.userId) return;
+    let active = true;
+    void getMyProfile()
+      .then((profile) => {
+        if (!active) return;
+        const nextUrl = profile.profilePhotoUrl ?? null;
+        if (nextUrl !== (user.profilePhotoUrl ?? null) || profile.fullName !== user.fullName) {
+          void updateUser({
+            fullName: profile.fullName,
+            profilePhotoUrl: nextUrl,
+          });
+        }
+      })
+      .catch(() => {
+        /* keep cached session profile when offline */
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.userId, user?.fullName, user?.profilePhotoUrl, updateUser]);
 
   async function signOut() {
     setBusy('one');
@@ -102,53 +122,84 @@ export default function ProfileScreen() {
           <SkeletonProfile />
         ) : (
           <>
-        <View style={[styles.hero, Shadow.card, { backgroundColor: theme.backgroundElement }]}>
-          <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
-            <ThemedText type="display" style={{ color: theme.onPrimary }}>
-              {initials}
-            </ThemedText>
-          </View>
-          <ThemedText type="title" style={styles.center}>
-            {user?.fullName}
-          </ThemedText>
-          <ThemedText themeColor="textSecondary">{user?.email}</ThemedText>
-          <Badge label={user?.role ?? ''} tone="primary" />
-        </View>
+            <View style={[styles.hero, Shadow.card, { backgroundColor: theme.backgroundElement }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={user.profilePhotoUrl ? 'Change profile photo' : 'Add profile photo'}
+                onPress={() => setPhotoSheetOpen(true)}
+                style={({ pressed }) => [styles.avatarButton, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}>
+                <UserAvatar
+                  fullName={user.fullName}
+                  profilePhotoUrl={user.profilePhotoUrl}
+                  size={92}
+                  borderWidth={3}
+                  borderColor={theme.primarySoft}
+                />
+                <View
+                  style={[
+                    styles.cameraBadge,
+                    Shadow.card,
+                    { backgroundColor: theme.primary, borderColor: theme.backgroundElement },
+                  ]}>
+                  <Ionicons name="camera" size={15} color={theme.onPrimary} />
+                </View>
+              </Pressable>
 
-        <View style={[styles.card, Shadow.card, { backgroundColor: theme.backgroundElement }]}>
-          {user?.role === 'Member' ? (
-            <>
-              <MenuRow
-                icon="bookmarks-outline"
-                label="My borrowed books"
-                detail={loans.data ? `${loans.data.length} active` : undefined}
-                loading={loans.isPending}
-                onPress={() => router.navigate('/my-books')}
-              />
-              <View style={[styles.divider, { backgroundColor: theme.border }]} />
-            </>
-          ) : null}
-          <MenuRow icon="chatbox-ellipses-outline" label="My quotes" onPress={() => router.push('/quotes')} />
-          {user?.role === 'Member' ? (
-            <>
-              <View style={[styles.divider, { backgroundColor: theme.border }]} />
-              <MenuRow icon="heart-outline" label="Favorites" detail={`${favoriteCount} saved`} onPress={() => router.navigate('/favorites')} />
-            </>
-          ) : null}
-        </View>
+              <ThemedText type="title" style={styles.center}>
+                {user.fullName}
+              </ThemedText>
+              <ThemedText themeColor="textSecondary">{user.email}</ThemedText>
+              <View style={styles.heroMeta}>
+                <Badge label={user.role ?? ''} tone="primary" />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setPhotoSheetOpen(true)}
+                  style={({ pressed }) => [
+                    styles.photoActionPill,
+                    { backgroundColor: theme.primarySoft },
+                    pressed && { opacity: 0.8 },
+                  ]}>
+                  <Ionicons name="camera-outline" size={14} color={theme.primary} />
+                  <ThemedText type="captionStrong" style={{ color: theme.primary, fontSize: 12, lineHeight: 16 }}>
+                    {user.profilePhotoUrl ? 'Edit photo' : 'Add photo'}
+                  </ThemedText>
+                </Pressable>
+              </View>
+            </View>
 
-        {user?.role === 'Admin' ? (
-          <View style={[styles.card, Shadow.card, { backgroundColor: theme.backgroundElement }]}>
-            <MenuRow icon="person-circle-outline" label="Users" onPress={() => router.push('/admin/users')} />
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-            <MenuRow icon="time-outline" label="Login history" onPress={() => router.push('/admin/login-history')} />
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-            <MenuRow icon="mail-outline" label="Notifications" onPress={() => router.push('/admin/notifications')} />
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-            <MenuRow icon="send-outline" label="Email test" onPress={() => router.push('/admin/email-test')} />
-          </View>
-        ) : null}
+            <View style={[styles.card, Shadow.card, { backgroundColor: theme.backgroundElement }]}>
+              {user.role === 'Member' ? (
+                <>
+                  <MenuRow
+                    icon="bookmarks-outline"
+                    label="My borrowed books"
+                    detail={loans.data ? `${loans.data.length} active` : undefined}
+                    loading={loans.isPending}
+                    onPress={() => router.navigate('/my-books')}
+                  />
+                  <View style={[styles.divider, { backgroundColor: theme.border }]} />
+                </>
+              ) : null}
+              <MenuRow icon="chatbox-ellipses-outline" label="My quotes" onPress={() => router.push('/quotes')} />
+              {user.role === 'Member' ? (
+                <>
+                  <View style={[styles.divider, { backgroundColor: theme.border }]} />
+                  <MenuRow icon="heart-outline" label="Favorites" detail={`${favoriteCount} saved`} onPress={() => router.navigate('/favorites')} />
+                </>
+              ) : null}
+            </View>
 
+            {user.role === 'Admin' ? (
+              <View style={[styles.card, Shadow.card, { backgroundColor: theme.backgroundElement }]}>
+                <MenuRow icon="person-circle-outline" label="Users" onPress={() => router.push('/admin/users')} />
+                <View style={[styles.divider, { backgroundColor: theme.border }]} />
+                <MenuRow icon="time-outline" label="Login history" onPress={() => router.push('/admin/login-history')} />
+                <View style={[styles.divider, { backgroundColor: theme.border }]} />
+                <MenuRow icon="mail-outline" label="Notifications" onPress={() => router.push('/admin/notifications')} />
+                <View style={[styles.divider, { backgroundColor: theme.border }]} />
+                <MenuRow icon="send-outline" label="Email test" onPress={() => router.push('/admin/email-test')} />
+              </View>
+            ) : null}
           </>
         )}
 
@@ -172,6 +223,10 @@ export default function ProfileScreen() {
           </ThemedText>
         </View>
       </ScrollView>
+
+      {photoSheetOpen && user ? (
+        <ProfilePhotoSheet user={user} onClose={() => setPhotoSheetOpen(false)} />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -180,7 +235,27 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   body: { padding: 20, paddingBottom: 40, gap: 20 },
   hero: { alignItems: 'center', gap: 6, padding: 24, borderRadius: Radius.xl },
-  avatar: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  avatarButton: { position: 'relative', marginBottom: 6 },
+  cameraBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  photoActionPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
   center: { textAlign: 'center' },
   card: { borderRadius: Radius.lg, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },

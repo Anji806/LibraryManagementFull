@@ -159,6 +159,39 @@ public class BookPagingTests : IClassFixture<LibraryApiFactory>
     }
 
     [Fact]
+    public async Task SeveralAuthorsAndCategories_KeepBooksMatchingAnyOfEach_AndBothFiltersTogether()
+    {
+        var client = await MemberClientAsync();
+        var a = await SeedBooksAsync(3);
+        var b = await SeedBooksAsync(2);
+        var c = await SeedBooksAsync(4); // never selected
+
+        (int author, int category) Ids(string token)
+        {
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var book = db.Books.First(x => x.Title.EndsWith(token));
+            return (book.AuthorId, book.CategoryId);
+        }
+
+        var (authorA, categoryA) = Ids(a);
+        var (authorB, categoryB) = Ids(b);
+        Ids(c);
+
+        var anyAuthor = await GetPageAsync(client, $"page=1&pageSize=50&authorIds={authorA}&authorIds={authorB}");
+        var anyCategory = await GetPageAsync(client, $"page=1&pageSize=50&categoryIds={categoryA}&categoryIds={categoryB}");
+        var bothMatch = await GetPageAsync(client, $"page=1&pageSize=50&authorIds={authorA}&authorIds={authorB}&categoryIds={categoryB}");
+        var bothClash = await GetPageAsync(client, $"page=1&pageSize=50&authorIds={authorA}&categoryIds={categoryB}");
+        var legacySingle = await GetPageAsync(client, $"page=1&pageSize=50&authorId={authorA}");
+
+        Assert.Equal(5, anyAuthor.GetProperty("totalCount").GetInt32());
+        Assert.Equal(5, anyCategory.GetProperty("totalCount").GetInt32());
+        Assert.Equal(2, bothMatch.GetProperty("totalCount").GetInt32());
+        Assert.Equal(0, bothClash.GetProperty("totalCount").GetInt32());
+        Assert.Equal(3, legacySingle.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
     public async Task AuthorId_AndCategoryId_NarrowTheResult()
     {
         var client = await MemberClientAsync();

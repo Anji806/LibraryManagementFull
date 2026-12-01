@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
-import { Radius } from '@/constants/theme';
+import { Radius, Palette } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -68,6 +68,6 @@ export function ReadingProgressBar({ fraction, height = 6, fillColor, trackColor
 
 const styles = StyleSheet.create({
   track: { borderRadius: Radius.pill },
-  knob: { position: 'absolute', width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: '#FFFFFF' },
+  knob: { position: 'absolute', width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: Palette.white },
   fill: { borderRadius: Radius.pill },
 });

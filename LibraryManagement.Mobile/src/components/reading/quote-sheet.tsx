@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { Fonts, Radius } from '@/constants/theme';
+import { Fonts, Radius, Palette } from '@/constants/theme';
+import { NumText } from '@/components/numerals';
 import { useCreateQuote } from '@/hooks/use-reading';
 import { NOTE_MAX_LENGTH, QUOTE_MAX_LENGTH } from '@/types/api';
 import { getApiErrorMessage } from '@/utils/errors';
@@ -57,12 +58,12 @@ export function QuoteSheet({ visible, bookId, bookTitle, initialText, currentPag
         <View style={[styles.sheet, { backgroundColor: colors.bar }]}>
           <View style={[styles.grabber, { backgroundColor: colors.border }]} />
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-            <Text style={[styles.title, { color: colors.text, fontFamily: Fonts.heading }]}>Save a quote</Text>
-            <Text style={[styles.sub, { color: colors.muted, fontFamily: Fonts.body }]} numberOfLines={1}>
+            <NumText style={[styles.title, { color: colors.text, fontFamily: Fonts.heading }]}>Save a quote</NumText>
+            <NumText style={[styles.sub, { color: colors.muted, fontFamily: Fonts.body }]} numberOfLines={1}>
               {bookTitle}
-            </Text>
+            </NumText>
 
-            <Text style={[styles.label, { color: colors.muted, fontFamily: Fonts.medium }]}>Quotation</Text>
+            <NumText style={[styles.label, { color: colors.muted, fontFamily: Fonts.medium }]}>Quotation</NumText>
             <TextInput
               value={text}
               onChangeText={(value) => setText(value.slice(0, QUOTE_MAX_LENGTH))}
@@ -72,26 +73,26 @@ export function QuoteSheet({ visible, bookId, bookTitle, initialText, currentPag
               style={[...input, styles.multiline, { fontFamily: Fonts.reading }]}
               accessibilityLabel="Quotation"
             />
-            <Text style={[styles.counter, { color: text.length >= QUOTE_MAX_LENGTH ? '#B4452F' : colors.muted, fontFamily: Fonts.body }]}>
+            <NumText style={[styles.counter, { color: text.length >= QUOTE_MAX_LENGTH ? Palette.danger : colors.muted, fontFamily: Fonts.body }]}>
               {text.length}/{QUOTE_MAX_LENGTH}
               {tooLong ? ' · the selection was shortened to fit' : ''}
-            </Text>
+            </NumText>
 
             <View style={styles.row}>
               <View style={styles.pageField}>
-                <Text style={[styles.label, { color: colors.muted, fontFamily: Fonts.medium }]}>Page</Text>
+                <NumText style={[styles.label, { color: colors.muted, fontFamily: Fonts.medium }]}>Page</NumText>
                 <TextInput
                   value={page}
                   onChangeText={(value) => setPage(value.replace(/\D/g, '').slice(0, 5))}
                   keyboardType="number-pad"
-                  style={input}
+                  style={[...input, { fontFamily: Fonts.numeric }]}
                   accessibilityLabel="Page number"
                 />
               </View>
-              <Text style={[styles.of, { color: colors.muted, fontFamily: Fonts.body }]}>of {totalPages}</Text>
+              <NumText style={[styles.of, { color: colors.muted, fontFamily: Fonts.body }]}>of {totalPages}</NumText>
             </View>
 
-            <Text style={[styles.label, { color: colors.muted, fontFamily: Fonts.medium }]}>Your note (optional)</Text>
+            <NumText style={[styles.label, { color: colors.muted, fontFamily: Fonts.medium }]}>Your note (optional)</NumText>
             <TextInput
               value={note}
               onChangeText={(value) => setNote(value.slice(0, NOTE_MAX_LENGTH))}
@@ -103,9 +104,9 @@ export function QuoteSheet({ visible, bookId, bookTitle, initialText, currentPag
             />
 
             {error ? (
-              <Text accessibilityRole="alert" style={[styles.error, { fontFamily: Fonts.body }]}>
+              <NumText accessibilityRole="alert" style={[styles.error, { fontFamily: Fonts.body }]}>
                 {error}
-              </Text>
+              </NumText>
             ) : null}
 
             <Button title="Save quote" icon="bookmark-outline" onPress={save} loading={create.isPending} />
@@ -132,5 +133,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   pageField: { width: 110 },
   of: { fontSize: 14, paddingBottom: 12 },
-  error: { color: '#B4452F', fontSize: 13 },
+  error: { color: Palette.danger, fontSize: 13 },
 });

@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import type { ReaderTheme } from '@/components/pdf/pdf-viewer.types';
 import { Fonts, Radius } from '@/constants/theme';
+import { NumText } from '@/components/numerals';
 import { Button } from '../button';
 import { READER_COLORS, THEME_ICON } from './reader-colors';
 
@@ -39,21 +40,21 @@ export function DisplaySheet({ theme, colors, completed, onTheme, onZoomOut, onZ
       <View style={[styles.sheet, { backgroundColor: colors.bar }]}>
         <View style={[styles.grabber, { backgroundColor: colors.border }]} />
 
-        <Text style={[styles.label, { color: colors.muted, fontFamily: Fonts.medium }]}>Page size</Text>
+        <NumText style={[styles.label, { color: colors.muted, fontFamily: Fonts.medium }]}>Page size</NumText>
         <View style={styles.zoomRow}>
           <Pressable onPress={onZoomOut} accessibilityRole="button" accessibilityLabel="Zoom out" style={round}>
             <Ionicons name="remove" size={22} color={colors.text} />
           </Pressable>
           <Pressable onPress={onFit} accessibilityRole="button" accessibilityLabel="Fit the page to the screen" style={[styles.fit, { borderColor: colors.border, backgroundColor: colors.page }]}>
             <Ionicons name="scan-outline" size={18} color={colors.text} />
-            <Text style={{ color: colors.text, fontFamily: Fonts.medium }}>Fit to screen</Text>
+            <NumText style={{ color: colors.text, fontFamily: Fonts.medium }}>Fit to screen</NumText>
           </Pressable>
           <Pressable onPress={onZoomIn} accessibilityRole="button" accessibilityLabel="Zoom in" style={round}>
             <Ionicons name="add" size={22} color={colors.text} />
           </Pressable>
         </View>
 
-        <Text style={[styles.label, { color: colors.muted, fontFamily: Fonts.medium }]}>Reading theme</Text>
+        <NumText style={[styles.label, { color: colors.muted, fontFamily: Fonts.medium }]}>Reading theme</NumText>
         <View style={styles.themeRow}>
           {THEMES.map((option) => {
             const selected = option.value === theme;
@@ -66,7 +67,7 @@ export function DisplaySheet({ theme, colors, completed, onTheme, onZoomOut, onZ
                 accessibilityState={{ selected }}
                 style={[styles.theme, { backgroundColor: swatch.page, borderColor: selected ? colors.accent : colors.border, borderWidth: selected ? 2.5 : 1 }]}>
                 <Ionicons name={THEME_ICON[option.value]} size={20} color={swatch.text} />
-                <Text style={{ color: swatch.text, fontFamily: Fonts.medium, fontSize: 13 }}>{option.label}</Text>
+                <NumText style={{ color: swatch.text, fontFamily: Fonts.medium, fontSize: 13 }}>{option.label}</NumText>
               </Pressable>
             );
           })}

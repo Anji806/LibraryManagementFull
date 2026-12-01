@@ -8,9 +8,10 @@ public interface IBookRepository
 
     // One page of books (ordered by BookId). `search` has the same rules as the
     // catalog search: every space-separated term must match the title, author,
-    // any category, published year or ISBN.
+    // any category, published year or ISBN. `authorIds` / `categoryIds` keep the books by ANY of the chosen authors
+    // and in ANY of the chosen categories; when both are given a book must match both.
     Task<(List<Book> Items, int TotalCount)> GetPageAsync(
-        string? search, bool availableOnly, int? authorId, int? categoryId,
+        string? search, bool availableOnly, IReadOnlyCollection<int>? authorIds, IReadOnlyCollection<int>? categoryIds,
         string? sort, int page, int pageSize);
 
     Task<Book?> GetByIdAsync(int id);

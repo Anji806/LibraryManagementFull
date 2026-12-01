@@ -13,10 +13,12 @@ export async function getBooksPage(
       pageSize,
       sort: filters.sort,
       search: filters.search || undefined,
-      authorId: filters.authorId,
-      categoryId: filters.categoryId,
+      authorIds: filters.authorIds?.length ? filters.authorIds : undefined,
+      categoryIds: filters.categoryIds?.length ? filters.categoryIds : undefined,
       availableOnly: filters.availableOnly || undefined,
     },
+    // authorIds=1&authorIds=2 (axios would otherwise send authorIds[]=1, which the API does not read)
+    paramsSerializer: { indexes: null },
   });
   return data;
 }

@@ -33,7 +33,14 @@
       ],
       "expo-secure-store",
       "expo-font",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Greenleaf Library to access your photo library to choose a profile picture.",
+          "cameraPermission": "Allow Greenleaf Library to use your camera to take a profile picture."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -16,6 +16,7 @@ import { SearchBarButton } from '@/components/search-bar';
 import { SectionHeader } from '@/components/section-header';
 import { SkeletonCategoryChips, SkeletonFeaturedBook, SkeletonHomeHeader } from '@/components/skeleton/layouts';
 import { ThemedText } from '@/components/themed-text';
+import { UserAvatar } from '@/components/user-avatar';
 import { Radius, Shadow } from '@/constants/theme';
 import { useCategories } from '@/hooks/use-books';
 import { useActiveLoans, useBorrow } from '@/hooks/use-loans';
@@ -84,12 +85,6 @@ function MemberHome() {
   };
 
   const firstName = user?.fullName?.trim().split(/\s+/)[0] ?? 'reader';
-  const initials = (user?.fullName ?? '?')
-    .split(/\s+/)
-    .map((part) => part.charAt(0))
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
@@ -108,10 +103,8 @@ function MemberHome() {
                 onPress={() => router.navigate('/profile')}
                 accessibilityRole="button"
                 accessibilityLabel="Open your profile"
-                style={[styles.avatar, Shadow.card, { backgroundColor: theme.primary }]}>
-                <ThemedText type="bodyStrong" style={{ color: theme.onPrimary }}>
-                  {initials}
-                </ThemedText>
+                style={[styles.avatar, Shadow.card]}>
+                <UserAvatar fullName={user.fullName} profilePhotoUrl={user.profilePhotoUrl} size={46} />
               </Pressable>
             }
           />

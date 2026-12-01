@@ -1,11 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useKeepAwake } from 'expo-keep-awake';
 import { setVisibilityAsync } from 'expo-navigation-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,7 +17,8 @@ import { READER_COLORS, THEME_ICON } from '@/components/reading/reader-colors';
 import { ReadingProgressBar } from '@/components/reading/reading-progress-bar';
 import { SkeletonReaderPage } from '@/components/skeleton/reader-skeleton';
 import { EmptyView, ErrorView } from '@/components/state-views';
-import { Fonts, Forest, Radius, Shadow } from '@/constants/theme';
+import { Fonts, Forest, Radius, Shadow, Palette, Colors } from '@/constants/theme';
+import { NumText } from '@/components/numerals';
 import { useBook } from '@/hooks/use-books';
 import { usePdfFile } from '@/hooks/use-pdf-file';
 import { useProgressSync, type SyncStatus } from '@/hooks/use-progress-sync';
@@ -26,6 +26,7 @@ import { useBookFileInfo, useReadingProgress } from '@/hooks/use-reading';
 import { useAuthStore } from '@/store/authStore';
 import { loadPending, type PendingProgress } from '@/services/pendingProgress';
 import { getApiErrorMessage } from '@/utils/errors';
+import { useReaderKeepAwake } from '@/hooks/use-reader-keep-awake';
 
 const THEME_KEY = 'reader.theme.v1';
 const AUTO_HIDE_MS = 3500;
@@ -168,7 +169,7 @@ function ReaderBody({ bookId, userId, title, pageCount, startPage, startedBefore
   const sync = useProgressSync(bookId, userId);
   const colors = READER_COLORS[theme];
 
-  useKeepAwake();
+  useReaderKeepAwake();
 
   // Fullscreen reading: the toolbars, the status bar and the Android navigation bar come and go together.
   useEffect(() => {
@@ -299,7 +300,7 @@ function ReaderBody({ bookId, userId, title, pageCount, startPage, startedBefore
               accessibilityRole="button"
               accessibilityLabel="Reading options: page size and theme"
               style={iconButton}>
-              <Text style={styles.aa}>Aa</Text>
+              <NumText style={styles.aa}>Aa</NumText>
             </Pressable>
             <Pressable
               onPress={() => {
@@ -319,7 +320,7 @@ function ReaderBody({ bookId, userId, title, pageCount, startPage, startedBefore
               accessibilityRole="button"
               accessibilityLabel={selection ? 'Save the selected text as a quote' : 'Save a quote'}
               style={[iconButton, selection ? { backgroundColor: Forest.accent } : null]}>
-              <Ionicons name={selection ? 'bookmark' : 'bookmark-outline'} size={22} color={selection ? '#1B2A22' : Forest.text} />
+              <Ionicons name={selection ? 'bookmark' : 'bookmark-outline'} size={22} color={selection ? Palette.ink : Forest.text} />
             </Pressable>
           </Animated.View>
 
@@ -329,9 +330,9 @@ function ReaderBody({ bookId, userId, title, pageCount, startPage, startedBefore
               accessibilityRole="button"
               accessibilityLabel={`Page ${page} of ${pages}. Tap to go to a page.`}
               style={styles.pagePill}>
-              <Text style={styles.pagePillText}>
+              <NumText style={styles.pagePillText}>
                 Page {page} / {pages}
-              </Text>
+              </NumText>
             </Pressable>
           </Animated.View>
         </>
@@ -343,8 +344,8 @@ function ReaderBody({ bookId, userId, title, pageCount, startPage, startedBefore
             onPress={() => setSheet({ kind: 'quote', key: Date.now() })}
             accessibilityRole="button"
             style={[styles.pill, Shadow.floating, { backgroundColor: Forest.accent }]}>
-            <Ionicons name="bookmark-outline" size={18} color="#1B2A22" />
-            <Text style={{ color: '#1B2A22', fontFamily: Fonts.semibold }}>Save quote</Text>
+            <Ionicons name="bookmark-outline" size={18} color={Palette.ink} />
+            <NumText style={{ color: Palette.ink, fontFamily: Fonts.semibold }}>Save quote</NumText>
           </Pressable>
         </Animated.View>
       ) : null}
@@ -353,9 +354,9 @@ function ReaderBody({ bookId, userId, title, pageCount, startPage, startedBefore
         <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(160)} style={[styles.bottomBar, { paddingBottom: insets.bottom + 14 }]}>
           {atEnd ? (
             <View style={styles.end}>
-              <Text style={styles.endText}>You reached the end of the book.</Text>
+              <NumText style={styles.endText}>You reached the end of the book.</NumText>
               <Pressable onPress={() => markCompleted(true)} accessibilityRole="button" style={styles.endButton}>
-                <Text style={{ color: '#1B2A22', fontFamily: Fonts.semibold }}>Mark completed</Text>
+                <NumText style={{ color: Palette.ink, fontFamily: Fonts.semibold }}>Mark completed</NumText>
               </Pressable>
               <Pressable onPress={() => setEndNoticeHidden(true)} accessibilityRole="button" accessibilityLabel="Dismiss" hitSlop={8}>
                 <Ionicons name="close" size={18} color={Forest.textMuted} />
@@ -364,8 +365,8 @@ function ReaderBody({ bookId, userId, title, pageCount, startPage, startedBefore
           ) : null}
 
           <View style={styles.statRow}>
-            <Text style={styles.stat}>{percent}% Completed</Text>
-            <Text style={styles.stat}>{remaining} pages left</Text>
+            <NumText style={styles.stat}>{percent}% Completed</NumText>
+            <NumText style={styles.stat}>{remaining} pages left</NumText>
           </View>
 
           <ReadingProgressBar
@@ -385,9 +386,9 @@ function ReaderBody({ bookId, userId, title, pageCount, startPage, startedBefore
               <Ionicons
                 name={sync.status === 'offline' ? 'cloud-offline-outline' : sync.status === 'saving' ? 'sync-outline' : 'checkmark-done'}
                 size={13}
-                color={sync.status === 'offline' ? '#F4A58F' : Forest.textMuted}
+                color={sync.status === 'offline' ? Colors.dark.danger : Forest.textMuted}
               />
-              <Text style={{ color: sync.status === 'offline' ? '#F4A58F' : Forest.textMuted, fontFamily: Fonts.body, fontSize: 12 }}>{SYNC_TEXT[sync.status]}</Text>
+              <NumText style={{ color: sync.status === 'offline' ? Colors.dark.danger : Forest.textMuted, fontFamily: Fonts.body, fontSize: 12 }}>{SYNC_TEXT[sync.status]}</NumText>
             </View>
           ) : null}
 
@@ -489,7 +490,7 @@ function BackButtonOnly({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   return (
     <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Go back" style={[styles.floatingBack, { top: insets.top + 10 }]}>
-      <Ionicons name="chevron-back" size={22} color="#1B2A22" />
+      <Ionicons name="chevron-back" size={22} color={Palette.ink} />
     </Pressable>
   );
 }

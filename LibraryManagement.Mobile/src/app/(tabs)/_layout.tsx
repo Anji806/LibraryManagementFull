@@ -39,7 +39,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textSecondary,
-        tabBarLabelStyle: { fontFamily: Fonts.medium, fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: Fonts.medium, fontSize: 12 },
         tabBarStyle: [
           styles.bar,
           Shadow.floating,

@@ -1,11 +1,9 @@
 import {
-  DMSans_400Regular,
-  DMSans_500Medium,
-  DMSans_600SemiBold,
-  DMSans_700Bold,
-} from '@expo-google-fonts/dm-sans';
-import { Lora_400Regular } from '@expo-google-fonts/lora';
-import { PlayfairDisplay_600SemiBold, PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display';
+  CormorantGaramond_500Medium,
+  CormorantGaramond_500Medium_Italic,
+  CormorantGaramond_600SemiBold,
+  CormorantGaramond_700Bold,
+} from '@expo-google-fonts/cormorant-garamond';
 import { useFonts } from 'expo-font';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -18,6 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuthStore } from '@/store/authStore';
 import { flushAllPending } from '@/services/pendingProgress';
+import { getMyProfile } from '@/services/userService';
 import { useFavoritesStore } from '@/store/favoritesStore';
 
 SplashScreen.preventAutoHideAsync();
@@ -89,13 +88,10 @@ export default function RootLayout() {
   const userId = useAuthStore((state) => state.user?.userId);
   const hydrate = useAuthStore((state) => state.hydrate);
   const [fontsLoaded, fontError] = useFonts({
-    PlayfairDisplay_600SemiBold,
-    PlayfairDisplay_700Bold,
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_600SemiBold,
-    DMSans_700Bold,
-    Lora_400Regular,
+    CormorantGaramond_500Medium,
+    CormorantGaramond_500Medium_Italic,
+    CormorantGaramond_600SemiBold,
+    CormorantGaramond_700Bold,
   });
 
   useEffect(() => {
@@ -118,6 +114,15 @@ export default function RootLayout() {
       void flushAllPending(userId).then((sent) => {
         if (sent > 0) void queryClient.invalidateQueries({ queryKey: ['reading'] });
       });
+      // Refresh profile fields (e.g. profilePhotoUrl) in case another session updated them.
+      void getMyProfile()
+        .then((profile) => {
+          void useAuthStore.getState().updateUser({
+            fullName: profile.fullName,
+            profilePhotoUrl: profile.profilePhotoUrl ?? null,
+          });
+        })
+        .catch(() => undefined);
     }
   }, [status, userId, queryClient]);
 

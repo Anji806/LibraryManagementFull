@@ -1,13 +1,14 @@
 import type { ReaderTheme } from '@/components/pdf/pdf-viewer.types';
+import { Colors } from '@/constants/theme';
 
 // Colours of the reader's own chrome (toolbars, sheets), so it matches the page theme being read.
 export const READER_COLORS: Record<
   ReaderTheme,
   { page: string; bar: string; text: string; muted: string; accent: string; onAccent: string; border: string }
 > = {
-  light: { page: '#F7F3EA', bar: '#FFFFFF', text: '#1B2A22', muted: '#6B7468', accent: '#1F4D3A', onAccent: '#FFFFFF', border: '#E6E0D0' },
+  light: { page: Colors.light.background, bar: Colors.light.backgroundElement, text: Colors.light.text, muted: Colors.light.textSecondary, accent: Colors.light.primary, onAccent: Colors.light.onPrimary, border: Colors.light.border },
   sepia: { page: '#EFE5CD', bar: '#F6EDD6', text: '#4A3B22', muted: '#7D6C4B', accent: '#7A4E1D', onAccent: '#FFFFFF', border: '#DCCFAE' },
-  dark: { page: '#0F1B15', bar: '#17261E', text: '#F2EEE3', muted: '#A3AE9F', accent: '#7FC8A0', onAccent: '#0F1B15', border: '#27382E' },
+  dark: { page: Colors.dark.background, bar: Colors.dark.backgroundElement, text: Colors.dark.text, muted: Colors.dark.textSecondary, accent: Colors.dark.primary, onAccent: Colors.dark.onPrimary, border: Colors.dark.border },
 };
 
 export const NEXT_THEME: Record<ReaderTheme, ReaderTheme> = { light: 'sepia', sepia: 'dark', dark: 'light' };

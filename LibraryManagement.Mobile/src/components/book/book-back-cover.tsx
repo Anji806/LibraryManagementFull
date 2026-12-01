@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 
-import { Fonts, Forest, Shadow } from '@/constants/theme';
+import { Fonts, Forest, Shadow, Palette } from '@/constants/theme';
 import type { Book } from '@/types/api';
 import { ThemedText } from '../themed-text';
 
@@ -25,7 +25,7 @@ function Barcode({ isbn }: { isbn: string }) {
     <View style={styles.barcode}>
       <View style={styles.bars}>
         {bars.map((bar, index) => (
-          <View key={index} style={{ width: bar.width, height: 30, marginRight: 1.5, backgroundColor: index % 2 === 0 ? '#1B2A22' : 'transparent' }} />
+          <View key={index} style={{ width: bar.width, height: 30, marginRight: 1.5, backgroundColor: index % 2 === 0 ? Palette.ink : 'transparent' }} />
         ))}
       </View>
       <ThemedText style={styles.isbn}>{isbn}</ThemedText>
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   blurb: { color: Forest.textMuted, fontFamily: Fonts.reading },
   bottom: { gap: 8 },
   meta: { color: Forest.textMuted, fontFamily: Fonts.body },
-  barcode: { backgroundColor: '#F7F3EA', borderRadius: 4, paddingVertical: 6, alignItems: 'center', gap: 2 },
+  barcode: { backgroundColor: Palette.cream, borderRadius: 4, paddingVertical: 6, alignItems: 'center', gap: 2 },
   bars: { flexDirection: 'row', height: 30, overflow: 'hidden', maxWidth: '100%' },
-  isbn: { color: '#1B2A22', fontFamily: Fonts.body, fontSize: 9, letterSpacing: 1.2 },
+  isbn: { color: Palette.ink, fontFamily: Fonts.body, fontSize: 9, letterSpacing: 1.2 },
 });

@@ -36,6 +36,7 @@ public static class SqliteDevSchema
         }
 
         await AddMissingColumnsAsync(db, "BorrowTransactions", BorrowColumns);
+        await AddMissingColumnsAsync(db, "Users", UserProfileColumns);
     }
 
     // PDF reading copies, reading progress and saved quotations.
@@ -100,6 +101,13 @@ public static class SqliteDevSchema
         ("DueDate", "TEXT NULL"),
         ("FineAmount", "TEXT NOT NULL DEFAULT '0.0'"),
         ("FinePaid", "TEXT NOT NULL DEFAULT '0.0'")
+    ];
+
+    private static readonly (string Name, string Definition)[] UserProfileColumns =
+    [
+        ("ProfilePhotoFileName", "TEXT NULL"),
+        ("ProfilePhotoContentType", "TEXT NULL"),
+        ("ProfilePhotoUrl", "TEXT NULL")
     ];
 
     private static async Task AddMissingColumnsAsync(

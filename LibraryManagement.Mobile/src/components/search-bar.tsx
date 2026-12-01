@@ -67,5 +67,5 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: Radius.pill,
   },
-  input: { flex: 1, fontFamily: Fonts.body, fontSize: 16, paddingVertical: 10 },
+  input: { flex: 1, fontFamily: Fonts.body, fontSize: 18, paddingVertical: 10 },
 });

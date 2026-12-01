@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { Fonts, Radius } from '@/constants/theme';
+import { Fonts, Radius, Palette } from '@/constants/theme';
+import { NumText } from '@/components/numerals';
 import { Button } from '../button';
 import type { READER_COLORS } from './reader-colors';
 
@@ -25,7 +26,7 @@ export function GoToPageSheet({ visible, currentPage, totalPages, colors, onGo, 
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.center} pointerEvents="box-none">
         <View style={[styles.card, { backgroundColor: colors.bar }]}>
-          <Text style={[styles.title, { color: colors.text, fontFamily: Fonts.heading }]}>Go to page</Text>
+          <NumText style={[styles.title, { color: colors.text, fontFamily: Fonts.heading }]}>Go to page</NumText>
           <View style={styles.row}>
             <TextInput
               autoFocus
@@ -35,10 +36,10 @@ export function GoToPageSheet({ visible, currentPage, totalPages, colors, onGo, 
               keyboardType="number-pad"
               returnKeyType="go"
               onSubmitEditing={() => valid && onGo(page)}
-              style={[styles.input, { color: colors.text, borderColor: valid ? colors.border : '#B4452F', backgroundColor: colors.page, fontFamily: Fonts.semibold }]}
+              style={[styles.input, { color: colors.text, borderColor: valid ? colors.border : Palette.danger, backgroundColor: colors.page, fontFamily: Fonts.numeric }]}
               accessibilityLabel="Page number"
             />
-            <Text style={[styles.of, { color: colors.muted, fontFamily: Fonts.body }]}>of {totalPages}</Text>
+            <NumText style={[styles.of, { color: colors.muted, fontFamily: Fonts.body }]}>of {totalPages}</NumText>
           </View>
           <Button title="Go" disabled={!valid} onPress={() => onGo(page)} />
           <Button title="Cancel" variant="ghost" onPress={onClose} />

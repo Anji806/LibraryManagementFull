@@ -37,5 +37,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14 },
   back: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1 },
-  title: { fontSize: 30, lineHeight: 38 },
+  title: { fontSize: 26, lineHeight: 34 },
 });

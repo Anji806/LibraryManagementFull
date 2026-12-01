@@ -80,6 +80,8 @@ public class BooksController : ControllerBase
     }
 
     // GET: api/books/paged?page=1&pageSize=20&search=dotnet&availableOnly=false
+    //      &authorIds=1&authorIds=2&categoryIds=3   (any of the authors AND any of the categories)
+    // authorId / categoryId (a single value) still work.
     [HttpGet("paged")]
     public async Task<IActionResult> GetBooksPage(
         [FromQuery] int page = 1,
@@ -88,13 +90,17 @@ public class BooksController : ControllerBase
         [FromQuery] bool availableOnly = false,
         [FromQuery] int? authorId = null,
         [FromQuery] int? categoryId = null,
+        [FromQuery] List<int>? authorIds = null,
+        [FromQuery] List<int>? categoryIds = null,
         [FromQuery] string? sort = null)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
 
         var (books, total) = await _bookRepository.GetPageAsync(
-            search, availableOnly, authorId, categoryId, sort, page, pageSize);
+            search, availableOnly,
+            Merge(authorIds, authorId), Merge(categoryIds, categoryId),
+            sort, page, pageSize);
 
         return Ok(new PagedBooksResponseDto
         {
@@ -123,6 +129,10 @@ public class BooksController : ControllerBase
             HasMore = (long)page * pageSize < total
         });
     }
+
+    // The list of ids plus the single legacy id, without duplicates.
+    private static List<int> Merge(List<int>? ids, int? single)
+        => (ids ?? new List<int>()).Concat(single is { } one ? new[] { one } : Array.Empty<int>()).Distinct().ToList();
 
     // GET: api/books/1
     [HttpGet("{id:int}")]

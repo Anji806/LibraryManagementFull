@@ -36,6 +36,10 @@ public class LibraryApiFactory : WebApplicationFactory<Program>
     public string BookFilesRoot { get; } =
         Path.Combine(Path.GetTempPath(), "lm-test-book-files-" + Guid.NewGuid().ToString("N"));
 
+    /// <summary>Where this test host stores uploaded user profile photos.</summary>
+    public string ProfilePhotosRoot { get; } =
+        Path.Combine(Path.GetTempPath(), "lm-test-profile-photos-" + Guid.NewGuid().ToString("N"));
+
     private readonly SqliteConnection? _connection;
     private readonly string? _postgresAdminConnection;
     private readonly string? _postgresConnection;
@@ -108,7 +112,9 @@ public class LibraryApiFactory : WebApplicationFactory<Program>
                 ["Database:MigrateOnStartup"] = "false",
                 // PDF uploads go to a throw-away folder, with a small size limit so the limit is cheap to test.
                 ["BookFiles:RootPath"] = BookFilesRoot,
-                ["BookFiles:MaxSizeMegabytes"] = "1"
+                ["BookFiles:MaxSizeMegabytes"] = "1",
+                ["ProfilePhotos:RootPath"] = ProfilePhotosRoot,
+                ["ProfilePhotos:MaxSizeMegabytes"] = "1"
             });
         });
 

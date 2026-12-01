@@ -14,6 +14,7 @@ interface AuthState {
   user: AuthUser | null;
   hydrate: () => Promise<void>;
   setSession: (auth: AuthResponse) => Promise<void>;
+  updateUser: (patch: Partial<AuthUser>) => Promise<void>;
   clearSession: () => Promise<void>;
 }
 
@@ -28,7 +29,7 @@ function tokenExpiry(token: string): number | null {
   }
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   status: 'loading',
   token: null,
   user: null,
@@ -59,6 +60,14 @@ export const useAuthStore = create<AuthState>((set) => ({
       secureStorage.setItem(USER_KEY, JSON.stringify(user)),
     ]);
     set({ status: 'signedIn', token, user });
+  },
+
+  async updateUser(patch) {
+    const current = get().user;
+    if (!current) return;
+    const next = { ...current, ...patch };
+    set({ user: next });
+    await secureStorage.setItem(USER_KEY, JSON.stringify(next));
   },
 
   async clearSession() {

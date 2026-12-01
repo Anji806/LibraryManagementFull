@@ -93,12 +93,11 @@ function MyBooksContent({ initialTab }: { initialTab: Tab }) {
             </Pressable>
           }
         />
-        {tab !== 'reading' ? (
-          <View style={styles.stats}>
-            <Stat value={active.data?.length ?? 0} label="Borrowed now" loading={active.isPending} />
-            <Stat value={attention} label="Due soon or overdue" tone="danger" loading={active.isPending} />
-          </View>
-        ) : null}
+        {/* The same header on every tab, so the tab bar never moves when you switch. */}
+        <View style={styles.stats}>
+          <Stat value={active.data?.length ?? 0} label="Borrowed now" loading={active.isPending} />
+          <Stat value={attention} label="Due soon or overdue" tone="danger" loading={active.isPending} />
+        </View>
         <SegmentedControl
           value={tab}
           onChange={setTab}

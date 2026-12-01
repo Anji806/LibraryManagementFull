@@ -22,7 +22,8 @@ export function ProgressRing({ percent, size = 150, strokeWidth = 12, color, tra
       style={{ width: size, height: size }}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}>
-      <Svg width={size} height={size} style={styles.svg}>
+      {/* Start at the top and run clockwise. */}
+      <Svg width={size} height={size} style={[styles.svg, { transform: [{ rotate: '-90deg' }] }]}>
         <Circle cx={size / 2} cy={size / 2} r={radius} stroke={trackColor} strokeWidth={strokeWidth} fill="none" />
         <Circle
           cx={size / 2}
@@ -34,9 +35,6 @@ export function ProgressRing({ percent, size = 150, strokeWidth = 12, color, tra
           strokeLinecap="round"
           strokeDasharray={`${circumference} ${circumference}`}
           strokeDashoffset={circumference * (1 - clamped / 100)}
-          // Start at the top and run clockwise.
-          rotation={-90}
-          origin={`${size / 2}, ${size / 2}`}
         />
       </Svg>
       <View style={styles.center}>{children}</View>

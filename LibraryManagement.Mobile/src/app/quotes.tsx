@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 },
   headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 24, lineHeight: 30 },
+  headerTitle: { fontSize: 22, lineHeight: 28 },
   tools: { paddingHorizontal: 20, paddingBottom: 12, gap: 12 },
   list: { paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12 },

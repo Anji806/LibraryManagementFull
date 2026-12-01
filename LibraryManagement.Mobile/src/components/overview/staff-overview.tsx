@@ -4,7 +4,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
-import { ThemedText } from '@/components/themed-text';
+import { UserAvatar } from '@/components/user-avatar';
 import { Shadow } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuthStore } from '@/store/authStore';
@@ -16,13 +16,6 @@ export function StaffOverview() {
   const theme = useTheme();
   const client = useQueryClient();
   const user = useAuthStore((state) => state.user);
-
-  const initials = (user?.fullName ?? '?')
-    .split(/\s+/)
-    .map((part) => part.charAt(0))
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
@@ -47,10 +40,8 @@ export function StaffOverview() {
               onPress={() => router.navigate('/profile')}
               accessibilityRole="button"
               accessibilityLabel="Open your profile"
-              style={[styles.avatar, Shadow.card, { backgroundColor: theme.primary }]}>
-              <ThemedText type="bodyStrong" style={{ color: theme.onPrimary }}>
-                {initials}
-              </ThemedText>
+              style={[styles.avatar, Shadow.card]}>
+              <UserAvatar fullName={user?.fullName} profilePhotoUrl={user?.profilePhotoUrl} size={46} />
             </Pressable>
           }
         />

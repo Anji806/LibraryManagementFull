@@ -72,5 +72,5 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: Radius.md,
   },
-  input: { flex: 1, fontFamily: Fonts.body, fontSize: 16, paddingVertical: 12 },
+  input: { flex: 1, fontFamily: Fonts.body, fontSize: 18, paddingVertical: 12 },
 });

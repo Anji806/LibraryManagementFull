@@ -7,6 +7,11 @@ export interface AuthUser {
   fullName: string;
   email: string;
   role: Role;
+  profilePhotoUrl?: string | null;
+}
+
+export interface UserProfile extends AuthUser {
+  address?: string;
 }
 
 export interface AuthResponse extends AuthUser {
@@ -65,8 +70,10 @@ export type BookSort = 'newest' | 'title';
 export interface BookFilters {
   search?: string;
   sort?: BookSort;
-  authorId?: number;
-  categoryId?: number;
+  /** Books by any of these authors. */
+  authorIds?: number[];
+  /** Books in any of these categories. With authors too, a book must match both. */
+  categoryIds?: number[];
   availableOnly?: boolean;
 }
 

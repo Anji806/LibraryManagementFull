@@ -30,7 +30,8 @@ public class UsersController : ControllerBase
         Email = user.Email,
         Role = user.Role,
         IsActive = user.IsActive,
-        Address = user.Address
+        Address = user.Address,
+        ProfilePhotoUrl = user.ProfilePhotoUrl
     };
 
     // GET: api/users

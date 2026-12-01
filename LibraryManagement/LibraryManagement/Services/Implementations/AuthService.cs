@@ -1,4 +1,4 @@
-﻿using LibraryManagement.DTOs.Auth;
+using LibraryManagement.DTOs.Auth;
 using LibraryManagement.Exceptions;
 using LibraryManagement.Helpers;
 using LibraryManagement.Models;
@@ -84,7 +84,8 @@ public class AuthService : IAuthService
             UserId = user.UserId,
             FullName = user.FullName,
             Email = user.Email,
-            Role = user.Role
+            Role = user.Role,
+            ProfilePhotoUrl = user.ProfilePhotoUrl
         };
     }
 
@@ -233,7 +234,8 @@ public class AuthService : IAuthService
             UserId = user.UserId,
             FullName = user.FullName,
             Email = user.Email,
-            Role = user.Role
+            Role = user.Role,
+            ProfilePhotoUrl = user.ProfilePhotoUrl
         };
     }
 

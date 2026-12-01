@@ -6,6 +6,7 @@ using LibraryManagement.Repositories.Implementations;
 using LibraryManagement.Repositories.Interfaces;
 using LibraryManagement.Services;
 using LibraryManagement.Services.BookFiles;
+using LibraryManagement.Services.ProfilePhotos;
 using LibraryManagement.Services.Implementations;
 using LibraryManagement.Services.Interfaces;
 using LibraryManagement.Realtime;
@@ -150,6 +151,11 @@ builder.Services.AddHostedService<NotificationBackgroundService>();
 builder.Services.Configure<BookFileOptions>(
     builder.Configuration.GetSection(BookFileOptions.SectionName));
 builder.Services.AddSingleton<IBookFileStorage, LocalBookFileStorage>();
+
+// User profile photos (section "ProfilePhotos"). Stored securely outside static web roots.
+builder.Services.Configure<ProfilePhotoOptions>(
+    builder.Configuration.GetSection(ProfilePhotoOptions.SectionName));
+builder.Services.AddSingleton<IProfilePhotoStorage, LocalProfilePhotoStorage>();
 
 // Google sign-in (section "GoogleAuth").
 builder.Services.Configure<GoogleAuthOptions>(

@@ -38,25 +38,27 @@ public class BookRepository : IBookRepository
     }
 
     public async Task<(List<Book> Items, int TotalCount)> GetPageAsync(
-        string? search, bool availableOnly, int? authorId, int? categoryId,
+        string? search, bool availableOnly, IReadOnlyCollection<int>? authorIds, IReadOnlyCollection<int>? categoryIds,
         string? sort, int page, int pageSize)
     {
         var query = BooksWithRelations().AsNoTracking();
 
-        if (authorId is { } wantedAuthor)
+        if (authorIds is { Count: > 0 })
         {
-            query = query.Where(book => book.AuthorId == wantedAuthor);
+            var wantedAuthors = authorIds.ToList();
+            query = query.Where(book => wantedAuthors.Contains(book.AuthorId));
         }
 
-        if (categoryId is { } wantedCategory)
+        if (categoryIds is { Count: > 0 })
         {
+            var wantedCategories = categoryIds.ToList();
             var links = _context.Set<Dictionary<string, object>>(BookCategoriesTable);
 
             query = query.Where(book =>
-                book.CategoryId == wantedCategory ||
+                wantedCategories.Contains(book.CategoryId) ||
                 links.Any(link =>
                     EF.Property<int>(link, "BookId") == book.BookId &&
-                    EF.Property<int>(link, "CategoryId") == wantedCategory));
+                    wantedCategories.Contains(EF.Property<int>(link, "CategoryId"))));
         }
 
         if (availableOnly)
