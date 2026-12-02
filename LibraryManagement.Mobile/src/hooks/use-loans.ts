@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { borrowBook, getActiveLoans, getLoanHistory, returnBook } from '@/services/borrowingService';
+import { borrowBook, getActiveLoans, getLoanHistory, getRenewal, renewLoan, returnBook } from '@/services/borrowingService';
 
 export function useActiveLoans(memberId?: number) {
   return useQuery({
@@ -33,6 +33,25 @@ export function useBorrow(memberId: number) {
   const refresh = useRefreshAfterChange();
   return useMutation({
     mutationFn: (bookId: number) => borrowBook(bookId, memberId),
+    onSuccess: refresh,
+  });
+}
+
+// The preview is always fetched fresh: the waiting list and the due date can change while a screen is open.
+export function useRenewalPreview(transactionId: number | undefined) {
+  return useQuery({
+    queryKey: ['loans', 'renewal', transactionId],
+    queryFn: () => getRenewal(transactionId as number),
+    enabled: transactionId !== undefined,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+export function useRenew() {
+  const refresh = useRefreshAfterChange();
+  return useMutation({
+    mutationFn: (transactionId: number) => renewLoan(transactionId),
     onSuccess: refresh,
   });
 }

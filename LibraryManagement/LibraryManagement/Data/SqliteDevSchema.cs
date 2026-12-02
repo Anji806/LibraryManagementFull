@@ -100,7 +100,10 @@ public static class SqliteDevSchema
     [
         ("DueDate", "TEXT NULL"),
         ("FineAmount", "TEXT NOT NULL DEFAULT '0.0'"),
-        ("FinePaid", "TEXT NOT NULL DEFAULT '0.0'")
+        ("FinePaid", "TEXT NOT NULL DEFAULT '0.0'"),
+        ("RenewalCount", "INTEGER NOT NULL DEFAULT 0"),
+        ("CarriedFine", "TEXT NOT NULL DEFAULT '0.0'"),
+        ("LastRenewedAt", "TEXT NULL")
     ];
 
     private static readonly (string Name, string Definition)[] UserProfileColumns =

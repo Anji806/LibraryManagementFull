@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { ConfirmDialog } from '../../components/ui/Modal.jsx'
+import { ConfirmDialog, Modal } from '../../components/ui/Modal.jsx'
 import { StatusBadge } from '../../components/ui/PageParts.jsx'
 import { useSingleFlight } from '../../hooks/useSingleFlight.js'
 import { useToast } from '../../hooks/useToast.js'
 import { getApiErrorMessage } from '../../services/api.js'
-import { returnBook } from '../../services/borrowingService.js'
+import { getRenewal, renewBook, returnBook } from '../../services/borrowingService.js'
 import { formatCurrency } from '../../utils/currency.js'
 import { formatDate, formatDueDate } from '../../utils/date.js'
 import { handleTableKeyDown } from '../../utils/keyboard.js'
@@ -20,6 +20,12 @@ function dueNote(transaction) {
   return left > 0 ? `${left} day${left === 1 ? '' : 's'} left` : ''
 }
 
+// "Renewals 1/2", for loans that are still out.
+function renewalNote(transaction) {
+  if (transaction.returnDate || !transaction.dueDate || !(transaction.maxRenewals > 0)) return ''
+  return `Renewals ${transaction.renewalCount ?? 0}/${transaction.maxRenewals}`
+}
+
 function fineNote(transaction) {
   if (!(transaction.currentFine > 0)) return ''
   if (transaction.isOverdue) return 'so far'
@@ -32,6 +38,36 @@ export function TransactionTable({ transactions, onChanged, showMember = false, 
   const toast = useToast()
   const [pending, setPending] = useState(null)
   const [busy, setBusy] = useState(false)
+  // The renewal dialog: { transaction, info, loading, error }
+  const [renewal, setRenewal] = useState(null)
+
+  // Asks the API what renewing would do (it also checks the waiting list), then shows the dialog.
+  async function openRenewal(transaction) {
+    setRenewal({ transaction, info: null, loading: true, error: '' })
+    try {
+      const info = await getRenewal(transaction.transactionId)
+      setRenewal({ transaction, info, loading: false, error: '' })
+    } catch (error) {
+      setRenewal({ transaction, info: null, loading: false, error: getApiErrorMessage(error, 'Could not check whether this book can be renewed.') })
+    }
+  }
+
+  const handleRenew = useSingleFlight(async () => {
+    if (!renewal?.info?.canRenew) return
+    setBusy(true)
+    try {
+      const result = await renewBook(renewal.transaction.transactionId)
+      toast.success(`"${renewal.transaction.book?.title ?? 'Book'}" renewed. New due date: ${formatDueDate(result.newDueDate)}.`)
+      setRenewal(null)
+      onChanged?.()
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'The book could not be renewed.'))
+      setRenewal(null)
+      onChanged?.() // the loan may have changed (renewed or returned elsewhere): show the real state
+    } finally {
+      setBusy(false)
+    }
+  })
 
   const handleReturn = useSingleFlight(async () => {
     setBusy(true)
@@ -103,6 +139,7 @@ export function TransactionTable({ transactions, onChanged, showMember = false, 
                       {dueNote(transaction)}
                     </span>
                   )}
+                  {renewalNote(transaction) && <span className="cell-sub">{renewalNote(transaction)}</span>}
                 </td>
                 <td data-label="Returned">{formatDate(transaction.returnDate)}</td>
                 <td data-label="Status">
@@ -117,6 +154,16 @@ export function TransactionTable({ transactions, onChanged, showMember = false, 
                 </td>
                 {onChanged && (
                   <td className="row-actions">
+                    {transaction.status !== 'Returned' && transaction.maxRenewals > 0 && (
+                      <button
+                        className="secondary-button small"
+                        type="button"
+                        onClick={() => openRenewal(transaction)}
+                        title={transaction.canRenew ? 'Renew this loan' : transaction.renewalBlockedReason ?? undefined}
+                      >
+                        Renew
+                      </button>
+                    )}
                     {transaction.status !== 'Returned' && (
                       <button
                         className="secondary-button small"
@@ -133,6 +180,47 @@ export function TransactionTable({ transactions, onChanged, showMember = false, 
           </tbody>
         </table>
       </div>
+      {renewal && (
+        <Modal title="Renew this book?" onClose={() => !busy && setRenewal(null)} busy={busy}>
+          <p className="modal-text">
+            <strong>{renewal.transaction.book?.title ?? 'This book'}</strong>
+          </p>
+          {renewal.loading && <p className="modal-text">Checking…</p>}
+          {renewal.error && <p className="form-error" role="alert">{renewal.error}</p>}
+          {renewal.info && (
+            <>
+              <dl className="renew-facts">
+                <div><dt>Current due date</dt><dd>{formatDueDate(renewal.info.currentDueDate)}</dd></div>
+                {renewal.info.canRenew && <div><dt>New due date</dt><dd>{formatDueDate(renewal.info.newDueDate)}</dd></div>}
+                <div><dt>Renewals used</dt><dd>{renewal.info.renewalCount}/{renewal.info.maxRenewals}</dd></div>
+                {renewal.info.isOverdue && (
+                  <div>
+                    <dt>Overdue</dt>
+                    <dd className="cell-overdue">{renewal.info.overdueDays} day{renewal.info.overdueDays === 1 ? '' : 's'}</dd>
+                  </div>
+                )}
+                {Number(renewal.info.outstandingFine) > 0 && (
+                  <div><dt>Fine so far</dt><dd className="cell-overdue">{formatCurrency(renewal.info.outstandingFine)}</dd></div>
+                )}
+              </dl>
+              {Number(renewal.info.outstandingFine) > 0 && (
+                <p className="modal-text">Renewing does not clear this fine; it stays on the loan until it is paid.</p>
+              )}
+              {!renewal.info.canRenew && <p className="form-error" role="alert">{renewal.info.blockedReason}</p>}
+            </>
+          )}
+          <div className="modal-actions">
+            <button className="secondary-button" type="button" onClick={() => setRenewal(null)} disabled={busy}>
+              {renewal.info?.canRenew ? 'Cancel' : 'Close'}
+            </button>
+            {renewal.info?.canRenew && (
+              <button className="primary-button" type="button" onClick={handleRenew} disabled={busy}>
+                {busy ? 'Renewing...' : 'Renew book'}
+              </button>
+            )}
+          </div>
+        </Modal>
+      )}
       {pending && (
         <ConfirmDialog
           title="Return this book?"

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
 import { LoanCard } from '@/components/loan-card';
+import { RenewSheet } from '@/components/renew-sheet';
 import { ReadingDashboard } from '@/components/reading/reading-dashboard';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SkeletonLoanList } from '@/components/skeleton/layouts';
@@ -50,6 +51,7 @@ function MyBooksContent({ initialTab }: { initialTab: Tab }) {
   const userId = useAuthStore((state) => state.user?.userId);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [returningId, setReturningId] = useState<number | null>(null);
+  const [renewing, setRenewing] = useState<Loan | null>(null);
 
   const active = useActiveLoans(userId);
   const history = useLoanHistory(userId);
@@ -124,6 +126,7 @@ function MyBooksContent({ initialTab }: { initialTab: Tab }) {
               loan={item}
               onOpen={openLoan}
               onReturn={tab === 'current' ? confirmReturn : undefined}
+              onRenew={tab === 'current' ? setRenewing : undefined}
               returning={returningId === item.transactionId}
             />
           )}
@@ -143,6 +146,7 @@ function MyBooksContent({ initialTab }: { initialTab: Tab }) {
           }
         />
       )}
+      <RenewSheet loan={renewing} onClose={() => setRenewing(null)} />
     </SafeAreaView>
   );
 }

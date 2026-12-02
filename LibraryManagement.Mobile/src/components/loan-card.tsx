@@ -13,6 +13,8 @@ type Props = {
   loan: Loan;
   onOpen: (loan: Loan) => void;
   onReturn?: (loan: Loan) => void;
+  /** Shown for loans that are still out; opens the renewal sheet. */
+  onRenew?: (loan: Loan) => void;
   returning?: boolean;
 };
 
@@ -42,12 +44,14 @@ function elapsed(loan: Loan): number | null {
   return Math.min(1, Math.max(0, (Date.now() - start) / (end - start)));
 }
 
-export function LoanCard({ loan, onOpen, onReturn, returning }: Props) {
+export function LoanCard({ loan, onOpen, onReturn, onRenew, returning }: Props) {
   const theme = useTheme();
   const title = loan.book?.title ?? `Book #${loan.bookId}`;
   const author = loan.book?.author?.authorName;
   const progress = elapsed(loan);
   const urgent = !loan.returnDate && loan.isOverdue;
+  // Renewable loans: still out, with a due date, and the library allows renewals.
+  const renewable = !loan.returnDate && !!loan.dueDate && (loan.maxRenewals ?? 0) > 0;
   const progressColor: ThemeColor = urgent ? 'danger' : loan.displayStatus === 'Due Soon' ? 'warning' : 'primary';
 
   return (
@@ -78,6 +82,11 @@ export function LoanCard({ loan, onOpen, onReturn, returning }: Props) {
             <Badge label={loan.displayStatus} tone={TONES[loan.displayStatus] ?? 'textSecondary'} />
             {loan.outstandingFine > 0 ? <Badge label={`Fine ${formatMoney(loan.outstandingFine)}`} tone="danger" /> : null}
           </View>
+          {renewable ? (
+            <ThemedText type="caption" themeColor="textSecondary" style={styles.renewals}>
+              {loan.renewalCount ?? 0}/{loan.maxRenewals} renewals used
+            </ThemedText>
+          ) : null}
         </View>
       </Pressable>
 
@@ -87,8 +96,25 @@ export function LoanCard({ loan, onOpen, onReturn, returning }: Props) {
         </View>
       ) : null}
 
-      {onReturn ? (
-        <Button title="Return book" variant="secondary" compact loading={returning} onPress={() => onReturn(loan)} />
+      {onRenew && renewable && !loan.canRenew && loan.renewalBlockedReason ? (
+        <ThemedText type="caption" themeColor="textSecondary">
+          {loan.renewalBlockedReason}
+        </ThemedText>
+      ) : null}
+
+      {onRenew || onReturn ? (
+        <View style={styles.actions}>
+          {onRenew && renewable ? (
+            <View style={styles.action}>
+              <Button title="Renew book" icon="refresh-outline" variant="secondary" compact disabled={!loan.canRenew} onPress={() => onRenew(loan)} />
+            </View>
+          ) : null}
+          {onReturn ? (
+            <View style={styles.action}>
+              <Button title="Return book" variant="secondary" compact loading={returning} onPress={() => onReturn(loan)} />
+            </View>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -99,6 +125,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 14 },
   info: { flex: 1, gap: 2 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  renewals: { marginTop: 4 },
+  actions: { flexDirection: 'row', gap: 10 },
+  action: { flex: 1 },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
 });

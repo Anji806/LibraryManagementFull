@@ -34,6 +34,15 @@ public class BorrowTransaction
     // Amount already paid towards the fine (for the future online payment).
     public decimal FinePaid { get; set; }
 
+    // How many times this loan has been renewed (each renewal extends the due date by one loan period).
+    public int RenewalCount { get; set; }
+
+    // Fine that had already built up when a renewal moved the due date. It is kept, and the running fine from the
+    // new due date is added to it, so renewing never waives a fine.
+    public decimal CarriedFine { get; set; }
+
+    public DateTime? LastRenewedAt { get; set; }
+
     // ---- Calculated by the API on every response; never stored or accepted. ----
 
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
@@ -57,6 +66,19 @@ public class BorrowTransaction
     // Borrowed, Due Soon, Overdue, Returned or Fine Pending.
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public string DisplayStatus { get; set; } = "Borrowed";
+
+    // Renewal: the library's limit, whether this loan can be renewed now, why not, and the due date it would get.
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public int MaxRenewals { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public bool CanRenew { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public string? RenewalBlockedReason { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public DateTime? NextDueDate { get; set; }
 
     public Book Book { get; set; } = null!;
 

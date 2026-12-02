@@ -4,6 +4,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { LoanCard } from '@/components/loan-card';
+import { RenewSheet } from '@/components/renew-sheet';
 import { SearchBar } from '@/components/search-bar';
 import { SkeletonLoanList } from '@/components/skeleton/layouts';
 import { SkeletonStaffRows } from '@/components/skeleton/staff-skeleton';
@@ -92,6 +93,7 @@ export function ReturnsPanel({ memberId, memberName }: { memberId: number; membe
   const loans = useActiveLoans(memberId);
   const giveBack = useReturn();
   const [returningId, setReturningId] = useState<number | null>(null);
+  const [renewing, setRenewing] = useState<Loan | null>(null);
 
   function confirmReturn(loan: Loan) {
     const title = loan.book?.title ?? `Book #${loan.bookId}`;
@@ -119,8 +121,9 @@ export function ReturnsPanel({ memberId, memberName }: { memberId: number; membe
   return (
     <View style={styles.stack}>
       {loans.data.map((loan) => (
-        <LoanCard key={loan.transactionId} loan={loan} onOpen={(l) => openBook(l.bookId)} onReturn={confirmReturn} returning={returningId === loan.transactionId} />
+        <LoanCard key={loan.transactionId} loan={loan} onOpen={(l) => openBook(l.bookId)} onReturn={confirmReturn} onRenew={setRenewing} returning={returningId === loan.transactionId} />
       ))}
+      <RenewSheet loan={renewing} onClose={() => setRenewing(null)} />
     </View>
   );
 }

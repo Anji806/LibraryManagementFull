@@ -221,6 +221,12 @@ namespace LibraryManagement.Migrations
                     b.Property<DateTime>("BorrowDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal>("CarriedFine")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<DateTime?>("DueDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -236,6 +242,9 @@ namespace LibraryManagement.Migrations
                         .HasColumnType("numeric(10,2)")
                         .HasDefaultValue(0m);
 
+                    b.Property<DateTime?>("LastRenewedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("MemberEmail")
                         .HasColumnType("text");
 
@@ -245,10 +254,17 @@ namespace LibraryManagement.Migrations
                     b.Property<string>("MemberName")
                         .HasColumnType("text");
 
+                    b.Property<int>("RenewalCount")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime?>("ReturnDate")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("text");
 

@@ -103,12 +103,43 @@ export interface Loan {
   daysRemaining?: number | null;
   currentFine: number;
   outstandingFine: number;
+  /** Renewals used so far, and the library's limit. */
+  renewalCount?: number;
+  maxRenewals?: number;
+  /** Whether this loan can be renewed now; if not, renewalBlockedReason says why. */
+  canRenew?: boolean;
+  renewalBlockedReason?: string | null;
+  /** The due date a renewal would give. */
+  nextDueDate?: string | null;
   book?: {
     title: string;
     isbn?: string | null;
     coverUrl?: string | null;
     author?: { authorName: string } | null;
   } | null;
+}
+
+/** GET /borrowtransactions/{id}/renewal: what renewing would do, or why it is not allowed. */
+export interface RenewalPreview {
+  transactionId: number;
+  canRenew: boolean;
+  blockedReason?: string | null;
+  renewalCount: number;
+  maxRenewals: number;
+  currentDueDate?: string | null;
+  newDueDate?: string | null;
+  isOverdue: boolean;
+  overdueDays: number;
+  currentFine: number;
+  outstandingFine: number;
+}
+
+/** POST /borrowtransactions/{id}/renew */
+export interface RenewResult {
+  message: string;
+  previousDueDate: string;
+  newDueDate: string;
+  renewal: RenewalPreview;
 }
 
 // ---- PDF reading, progress and quotes ----

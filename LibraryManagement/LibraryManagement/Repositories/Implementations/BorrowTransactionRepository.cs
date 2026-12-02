@@ -45,8 +45,43 @@ public class BorrowTransactionRepository
             _policy.Apply(transaction, now);
         }
 
+        await ApplyWaitingListAsync(transactions, now);
+
         return transactions;
     }
+
+    // Loans that are still out and whose book has another member waiting cannot be renewed. One query for the whole list.
+    private async Task ApplyWaitingListAsync(List<BorrowTransaction> transactions, DateTime now)
+    {
+        var active = transactions.Where(t => t.ReturnDate == null && t.MemberId != null).ToList();
+        if (active.Count == 0) return;
+
+        var bookIds = active.Select(t => t.BookId).Distinct().ToList();
+        var waiting = await _context.BookAvailabilityRequests
+            .AsNoTracking()
+            .Where(r => bookIds.Contains(r.BookId) && WaitingStatuses.Contains(r.Status))
+            .Select(r => new { r.BookId, r.UserId })
+            .ToListAsync();
+
+        foreach (var transaction in active)
+        {
+            var others = waiting.Any(w => w.BookId == transaction.BookId && w.UserId != transaction.MemberId);
+            if (!others) continue;
+
+            var renewal = _policy.EvaluateRenewal(transaction, otherMembersWaiting: true, now);
+            transaction.CanRenew = renewal.CanRenew;
+            transaction.RenewalBlockedReason = renewal.BlockedReason;
+            transaction.NextDueDate = renewal.NextDueDate;
+        }
+    }
+
+    // "Waiting" = still in the queue; "Notified" = told a copy is free but has not borrowed it yet.
+    private static readonly string[] WaitingStatuses = [AvailabilityStatuses.Waiting, AvailabilityStatuses.Notified];
+
+    public Task<bool> HasOtherMembersWaitingAsync(int bookId, int? memberId)
+        => _context.BookAvailabilityRequests
+            .AsNoTracking()
+            .AnyAsync(r => r.BookId == bookId && r.UserId != memberId && WaitingStatuses.Contains(r.Status));
 
     // Get one transaction by ID. Tracked: the return flow updates it and
     // shares the Book / Member instances with the other repositories.
