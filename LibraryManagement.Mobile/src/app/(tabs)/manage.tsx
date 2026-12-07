@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
+import { useQuickActionBack } from '@/store/navStore';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ManageBooksPanel } from '@/components/staff/manage-books-panel';
 import { NamedEntityPanel } from '@/components/staff/named-entity-panel';
@@ -20,11 +21,12 @@ export default function ManageScreen() {
 function ManageContent({ initial }: { initial: Section }) {
   const theme = useTheme();
   const [section, setSection] = useState<Section>(initial);
+  const onBack = useQuickActionBack();
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
       <View style={styles.header}>
-        <AppHeader title="Manage" subtitle="Books, authors and categories" />
+        <AppHeader title="Manage" subtitle="Books, authors and categories" onBack={onBack} />
         <SegmentedControl
           value={section}
           onChange={setSection}

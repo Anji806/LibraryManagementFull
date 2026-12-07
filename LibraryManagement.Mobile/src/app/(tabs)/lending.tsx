@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
+import { useQuickActionBack } from '@/store/navStore';
 import { SegmentedControl } from '@/components/segmented-control';
 import { IssuePanel, MemberHistoryPanel, ReturnsPanel } from '@/components/staff/lending-panels';
 import { MemberPicker } from '@/components/staff/member-picker';
@@ -31,12 +32,13 @@ function LendingContent({ initial }: { initial: Section }) {
   const [section, setSection] = useState<Section>(initial);
   const [memberId, setMemberId] = useState<number | null>(null);
   const members = useMembers();
+  const onBack = useQuickActionBack();
   const memberName = members.data?.find((member) => member.userId === memberId)?.fullName ?? `member #${memberId}`;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <AppHeader title="Lending" subtitle={DESCRIPTIONS[section]} />
+        <AppHeader title="Lending" subtitle={DESCRIPTIONS[section]} onBack={onBack} />
 
         <SegmentedControl
           value={section}

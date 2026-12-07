@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 import { useTheme } from '@/hooks/use-theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuthStore } from '@/store/authStore';
+import { BackButton } from '@/components/back-button';
 import { flushAllPending } from '@/services/pendingProgress';
 import { getMyProfile } from '@/services/userService';
 import { useFavoritesStore } from '@/store/favoritesStore';
@@ -70,7 +71,13 @@ function Navigation() {
           <Stack.Screen name="progress/[id]" />
           <Stack.Screen
             name="book/[id]"
-            options={{ headerShown: true, headerTransparent: true, headerTitle: '', headerBackButtonDisplayMode: 'minimal' }}
+            options={{
+              headerShown: true,
+              headerTransparent: true,
+              headerTitle: '',
+              headerBackVisible: false,
+              headerLeft: () => <BackButton />,
+            }}
           />
         </Stack.Protected>
         <Stack.Protected guard={status === 'signedIn' && role === 'Admin'}>

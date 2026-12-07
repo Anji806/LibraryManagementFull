@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { ReadButton } from '@/components/book/read-button';
 import { BookCover } from '@/components/book-cover';
 import { ErrorView } from '@/components/state-views';
 import { SkeletonBox, SkeletonGroup } from '@/components/skeleton/skeleton';
+import { BackButton, BACK_BUTTON_SIZE } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Shadow } from '@/constants/theme';
 import { useBook } from '@/hooks/use-books';
@@ -43,13 +44,10 @@ export default function BookPreviewScreen() {
   const cardWidth = Math.min(Math.round(width * 0.68), 300);
   const gap = 18;
   const side = (width - cardWidth) / 2;
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const header = (book?: Book) => (
     <View style={styles.header}>
-      <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.headerButton}>
-        <Ionicons name="arrow-back" size={24} color={theme.text} />
-      </Pressable>
+      <BackButton />
       <ThemedText type="heading" accessibilityRole="header">
         Book Preview
       </ThemedText>
@@ -143,7 +141,7 @@ export default function BookPreviewScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 },
-  headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  headerButton: { width: BACK_BUTTON_SIZE, height: BACK_BUTTON_SIZE, alignItems: 'center', justifyContent: 'center' },
   stage: { flex: 1, justifyContent: 'center', gap: 16 },
   dim: { opacity: 0.8 },
   faceLabel: { textAlign: 'center', marginTop: 14 },

@@ -10,6 +10,7 @@ import { Radius, Shadow } from '@/constants/theme';
 import { useBookStats, useUserCounts } from '@/hooks/use-overview';
 import { useActiveLoans, useLoanHistory } from '@/hooks/use-loans';
 import { useTheme } from '@/hooks/use-theme';
+import { openFromQuickAction } from '@/store/navStore';
 import { useAuthStore } from '@/store/authStore';
 
 type Tone = 'default' | 'green' | 'amber';
@@ -111,50 +112,50 @@ export function RoleOverview() {
 
       <SectionHeader title="Quick actions" />
       <View style={styles.actions}>
-        <ActionRow icon="library-outline" title="Book catalog" description="Search and browse the books, check availability." onPress={() => router.navigate('/explore')} />
+        <ActionRow icon="library-outline" title="Book catalog" description="Search and browse the books, check availability." onPress={() => openFromQuickAction('/explore')} />
         {role === 'Member' ? (
           <>
             <ActionRow
               icon="bookmarks-outline"
               title="My borrowed books"
               description="Your active loans, due dates and returns."
-              onPress={() => router.navigate({ pathname: '/my-books', params: { tab: 'current' } })}
+              onPress={() => openFromQuickAction({ pathname: '/my-books', params: { tab: 'current' } })}
             />
             <ActionRow
               icon="time-outline"
               title="My borrowing history"
               description="Everything you have borrowed and returned."
-              onPress={() => router.navigate({ pathname: '/my-books', params: { tab: 'history' } })}
+              onPress={() => openFromQuickAction({ pathname: '/my-books', params: { tab: 'history' } })}
             />
           </>
         ) : null}
         {role === 'Member' ? (
-          <ActionRow icon="book-outline" title="My reading" description="Continue a book, see your progress and quotes." onPress={() => router.navigate('/my-books')} />
+          <ActionRow icon="book-outline" title="My reading" description="Continue a book, see your progress and quotes." onPress={() => openFromQuickAction('/my-books')} />
         ) : (
           <>
             <ActionRow
               icon="construct-outline"
               title="Manage books"
               description="Add new titles, update details, upload PDFs and track copy counts."
-              onPress={() => router.navigate({ pathname: '/manage', params: { section: 'books' } })}
+              onPress={() => openFromQuickAction({ pathname: '/manage', params: { section: 'books' } })}
             />
             <ActionRow
               icon="swap-horizontal-outline"
               title="Lending & returns"
               description="Issue books to members or process returned copies."
-              onPress={() => router.navigate({ pathname: '/lending', params: { section: 'issue' } })}
+              onPress={() => openFromQuickAction({ pathname: '/lending', params: { section: 'issue' } })}
             />
             <ActionRow
               icon="people-outline"
               title="Member lookup"
               description="Find a member and review their loans and borrowing history."
-              onPress={() => router.navigate({ pathname: '/lending', params: { section: 'members' } })}
+              onPress={() => openFromQuickAction({ pathname: '/lending', params: { section: 'members' } })}
             />
             <ActionRow
               icon="pricetags-outline"
               title="Authors & categories"
               description={role === 'Admin' ? 'Maintain the authors and categories of the catalog.' : 'Browse the authors and categories of the catalog.'}
-              onPress={() => router.navigate({ pathname: '/manage', params: { section: 'authors' } })}
+              onPress={() => openFromQuickAction({ pathname: '/manage', params: { section: 'authors' } })}
             />
           </>
         )}

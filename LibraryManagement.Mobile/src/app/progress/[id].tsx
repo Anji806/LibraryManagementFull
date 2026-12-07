@@ -2,13 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { ProgressRing } from '@/components/reading/progress-ring';
 import { SkeletonBox, SkeletonGroup } from '@/components/skeleton/skeleton';
 import { EmptyView, ErrorView } from '@/components/state-views';
+import { BackButton, BACK_BUTTON_SIZE } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { Fonts } from '@/constants/theme';
 import { useBook } from '@/hooks/use-books';
@@ -36,14 +37,11 @@ export default function ReadingProgressScreen() {
   const progress = useReadingProgress(bookId);
   const [busy, setBusy] = useState(false);
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/my-books'));
   const openReader = () => router.push({ pathname: '/reader/[id]', params: { id: String(bookId) } });
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.headerButton}>
-        <Ionicons name="arrow-back" size={24} color={theme.text} />
-      </Pressable>
+      <BackButton fallbackHref="/my-books" />
       <ThemedText type="heading" accessibilityRole="header">
         Reading Progress
       </ThemedText>
@@ -175,7 +173,7 @@ export default function ReadingProgressScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 },
-  headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  headerButton: { width: BACK_BUTTON_SIZE, height: BACK_BUTTON_SIZE, alignItems: 'center', justifyContent: 'center' },
   body: { alignItems: 'center', gap: 20, padding: 24, paddingBottom: 40 },
   skeleton: { alignItems: 'center', gap: 22, padding: 24 },
   fullWidth: { alignSelf: 'stretch' },

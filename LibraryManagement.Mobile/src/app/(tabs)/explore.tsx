@@ -5,6 +5,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
+import { useQuickActionBack } from '@/store/navStore';
 import { BookCard } from '@/components/book-card';
 import { CategoryChip } from '@/components/category-chip';
 import { FilterSheet, NO_FILTERS, toggleId, type CatalogFilters } from '@/components/filter-sheet';
@@ -45,6 +46,7 @@ function ExploreContent({ params }: { params: Params }) {
     sort: params.sort === 'newest' || params.sort === 'title' ? (params.sort as BookSort) : undefined,
   });
   const [sheetOpen, setSheetOpen] = useState(false);
+  const onBack = useQuickActionBack();
 
   // The server searches as you type (after a short pause).
   const search = useDebouncedValue(input.trim(), 300);
@@ -73,7 +75,11 @@ function ExploreContent({ params }: { params: Params }) {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
       <View style={styles.header}>
-        <AppHeader title="Explore" subtitle={books.isPending ? ' ' : `${books.totalCount} book${books.totalCount === 1 ? '' : 's'}`} />
+        <AppHeader
+          title="Explore"
+          subtitle={books.isPending ? ' ' : `${books.totalCount} book${books.totalCount === 1 ? '' : 's'}`}
+          onBack={onBack}
+        />
         <SearchBar
           value={input}
           onChangeText={setInput}

@@ -22,6 +22,7 @@ import { useCategories } from '@/hooks/use-books';
 import { useActiveLoans, useBorrow } from '@/hooks/use-loans';
 import { useShelf } from '@/hooks/use-shelf';
 import { useTheme } from '@/hooks/use-theme';
+import { openFromQuickAction } from '@/store/navStore';
 import { useAuthStore } from '@/store/authStore';
 import type { Book } from '@/types/api';
 import { getApiErrorMessage } from '@/utils/errors';
@@ -69,7 +70,7 @@ function MemberHome() {
     router.push({ pathname: '/book/[id]', params: { id: String(book.bookId) } });
   }, []);
 
-  const goExplore = (params: Record<string, string> = {}) => router.navigate({ pathname: '/explore', params });
+  const goExplore = (params: Record<string, string> = {}) => openFromQuickAction({ pathname: '/explore', params });
 
   const queryClient = useQueryClient();
   const refreshing = pool.isRefetching || available.isRefetching || newest.isRefetching;

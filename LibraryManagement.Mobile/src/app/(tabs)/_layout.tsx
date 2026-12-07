@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fonts, Radius, Shadow } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuthStore } from '@/store/authStore';
+import { useNavStore } from '@/store/navStore';
 import { haptics } from '@/utils/haptics';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -36,7 +37,12 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      screenListeners={{ tabPress: () => haptics.select() }}
+      screenListeners={{
+        tabPress: () => {
+          haptics.select();
+          useNavStore.getState().setFromQuickAction(false); // a tab-bar press is not a quick action: no back arrow
+        },
+      }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.primary,

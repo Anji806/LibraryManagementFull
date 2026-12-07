@@ -490,7 +490,7 @@ function BackButtonOnly({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   return (
     <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Go back" style={[styles.floatingBack, { top: insets.top + 10 }]}>
-      <Ionicons name="chevron-back" size={22} color={Palette.ink} />
+      <Ionicons name="arrow-back" size={22} color={Palette.ink} />
     </Pressable>
   );
 }

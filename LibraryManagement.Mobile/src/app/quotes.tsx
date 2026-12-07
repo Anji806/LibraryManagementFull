@@ -14,6 +14,7 @@ import { SearchBar } from '@/components/search-bar';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SkeletonQuoteList } from '@/components/skeleton/quote-skeleton';
 import { EmptyView, ErrorView } from '@/components/state-views';
+import { BackButton, BACK_BUTTON_SIZE } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { useDeleteQuote, useQuotes } from '@/hooks/use-reading';
 import { useTheme } from '@/hooks/use-theme';
@@ -62,7 +63,6 @@ export default function QuotesScreen() {
     return [...byBook.values()];
   }, [filtered]);
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/my-books'));
 
   // Opens the book at the page the quote came from.
   const openQuote = (quote: Quote) =>
@@ -117,9 +117,7 @@ export default function QuotesScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
       <View style={styles.header}>
-        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.headerButton}>
-          <Ionicons name="arrow-back" size={24} color={theme.text} />
-        </Pressable>
+        <BackButton fallbackHref="/my-books" />
         <ThemedText type="title" accessibilityRole="header" style={styles.headerTitle}>
           My Quotes
         </ThemedText>
@@ -213,7 +211,7 @@ export default function QuotesScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 },
-  headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  headerButton: { width: BACK_BUTTON_SIZE, height: BACK_BUTTON_SIZE, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 22, lineHeight: 28 },
   tools: { paddingHorizontal: 20, paddingBottom: 12, gap: 12 },
   list: { paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 },

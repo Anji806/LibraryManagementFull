@@ -5,6 +5,7 @@ import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/app-header';
+import { useQuickActionBack } from '@/store/navStore';
 import { LoanCard } from '@/components/loan-card';
 import { RenewSheet } from '@/components/renew-sheet';
 import { ReadingDashboard } from '@/components/reading/reading-dashboard';
@@ -52,6 +53,7 @@ function MyBooksContent({ initialTab }: { initialTab: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [returningId, setReturningId] = useState<number | null>(null);
   const [renewing, setRenewing] = useState<Loan | null>(null);
+  const onBack = useQuickActionBack();
 
   const active = useActiveLoans(userId);
   const history = useLoanHistory(userId);
@@ -84,6 +86,7 @@ function MyBooksContent({ initialTab }: { initialTab: Tab }) {
       <View style={styles.header}>
         <AppHeader
           title="My books"
+          onBack={onBack}
           subtitle="Your reading, loans and history"
           right={
             <Pressable
