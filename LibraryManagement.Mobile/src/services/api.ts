@@ -1,6 +1,7 @@
 import axios, { isAxiosError } from 'axios';
 
-import { API_URL } from '@/constants/config';
+import { API_URL, FILE_MODE } from '@/constants/config';
+import { createFileAdapter } from '@/local/libraryFile';
 import { useAuthStore } from '@/store/authStore';
 
 declare module 'axios' {
@@ -15,6 +16,8 @@ const api = axios.create({
   baseURL: API_URL,
   timeout: 20000,
   headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+  // In file mode no request leaves the phone.
+  ...(FILE_MODE ? { adapter: createFileAdapter(() => useAuthStore.getState().user?.userId) } : {}),
 });
 
 api.interceptors.request.use((config) => {

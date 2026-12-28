@@ -55,7 +55,7 @@ export function UserAvatar({ fullName, profilePhotoUrl, size, borderWidth = 0, b
       ]}>
       {showImage && uri && token ? (
         <Image
-          source={{ uri, headers: { Authorization: `Bearer ${token}` } }}
+          source={/^https?:/i.test(uri) ? { uri, headers: { Authorization: `Bearer ${token}` } } : { uri }}
           style={{ width: '100%', height: '100%', borderRadius: radius }}
           contentFit="cover"
           transition={180}

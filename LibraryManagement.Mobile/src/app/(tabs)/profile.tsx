@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -13,10 +14,12 @@ import { SkeletonProfile } from '@/components/skeleton/layouts';
 import { SkeletonBox } from '@/components/skeleton/skeleton';
 import { ThemedText } from '@/components/themed-text';
 import { UserAvatar } from '@/components/user-avatar';
-import { API_URL } from '@/constants/config';
+import { API_URL, FILE_MODE } from '@/constants/config';
 import { Radius, Shadow } from '@/constants/theme';
 import { useActiveLoans } from '@/hooks/use-loans';
 import { useTheme } from '@/hooks/use-theme';
+import { chooseLibraryFile } from '@/local/libraryFile';
+import { shareCopy } from '@/local/libraryStorage';
 import { logout } from '@/services/authService';
 import { getMyProfile, logoutAllDevices } from '@/services/userService';
 import { useAuthStore } from '@/store/authStore';
@@ -82,6 +85,27 @@ export default function ProfileScreen() {
       active = false;
     };
   }, [user?.userId, user?.fullName, user?.profilePhotoUrl, updateUser]);
+
+  const queryClient = useQueryClient();
+
+  async function loadFile() {
+    try {
+      const count = await chooseLibraryFile();
+      if (count === null) return;
+      await queryClient.invalidateQueries();
+      Alert.alert('Data file loaded', `The library now has ${count} books.`);
+    } catch (error) {
+      Alert.alert('Could not load the file', error instanceof Error ? error.message : 'Please try another file.');
+    }
+  }
+
+  async function saveCopy() {
+    try {
+      await shareCopy();
+    } catch {
+      Alert.alert('Could not save a copy', 'Please try again.');
+    }
+  }
 
   async function signOut() {
     setBusy('one');
@@ -189,15 +213,27 @@ export default function ProfileScreen() {
               ) : null}
             </View>
 
+            {FILE_MODE && user.role === 'Admin' ? (
+              <View style={[styles.card, Shadow.card, { backgroundColor: theme.backgroundElement }]}>
+                <MenuRow icon="document-outline" label="Load a data file" onPress={() => void loadFile()} />
+                <View style={[styles.divider, { backgroundColor: theme.border }]} />
+                <MenuRow icon="save-outline" label="Save a copy of my data" onPress={() => void saveCopy()} />
+              </View>
+            ) : null}
+
             {user.role === 'Admin' ? (
               <View style={[styles.card, Shadow.card, { backgroundColor: theme.backgroundElement }]}>
                 <MenuRow icon="person-circle-outline" label="Users" onPress={() => router.push('/admin/users')} />
-                <View style={[styles.divider, { backgroundColor: theme.border }]} />
-                <MenuRow icon="time-outline" label="Login history" onPress={() => router.push('/admin/login-history')} />
-                <View style={[styles.divider, { backgroundColor: theme.border }]} />
-                <MenuRow icon="mail-outline" label="Notifications" onPress={() => router.push('/admin/notifications')} />
-                <View style={[styles.divider, { backgroundColor: theme.border }]} />
-                <MenuRow icon="send-outline" label="Email test" onPress={() => router.push('/admin/email-test')} />
+                {FILE_MODE ? null : (
+                  <>
+                    <View style={[styles.divider, { backgroundColor: theme.border }]} />
+                    <MenuRow icon="time-outline" label="Login history" onPress={() => router.push('/admin/login-history')} />
+                    <View style={[styles.divider, { backgroundColor: theme.border }]} />
+                    <MenuRow icon="mail-outline" label="Notifications" onPress={() => router.push('/admin/notifications')} />
+                    <View style={[styles.divider, { backgroundColor: theme.border }]} />
+                    <MenuRow icon="send-outline" label="Email test" onPress={() => router.push('/admin/email-test')} />
+                  </>
+                )}
               </View>
             ) : null}
           </>
@@ -205,13 +241,15 @@ export default function ProfileScreen() {
 
         <View style={styles.actions}>
           <Button title="Sign out" variant="secondary" onPress={signOut} loading={busy === 'one'} disabled={busy !== null} />
-          <Button
-            title="Sign out of all devices"
-            variant="ghost"
-            onPress={signOutEverywhere}
-            loading={busy === 'all'}
-            disabled={busy !== null}
-          />
+          {FILE_MODE ? null : (
+            <Button
+              title="Sign out of all devices"
+              variant="ghost"
+              onPress={signOutEverywhere}
+              loading={busy === 'all'}
+              disabled={busy !== null}
+            />
+          )}
         </View>
 
         <View style={styles.about}>
@@ -219,7 +257,7 @@ export default function ProfileScreen() {
             Greenleaf Library · version {Constants.expoConfig?.version ?? '1.0.0'}
           </ThemedText>
           <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
-            Connected to {API_URL.replace(/^https?:\/\//, '').replace(/\/api$/, '')}
+            {FILE_MODE ? 'Using the data file on this phone' : `Connected to ${API_URL.replace(/^https?:\/\//, '').replace(/\/api$/, '')}`}
           </ThemedText>
         </View>
       </ScrollView>

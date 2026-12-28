@@ -1,51 +1,78 @@
-import { Ionicons } from '@expo/vector-icons';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInUp, useReducedMotion } from 'react-native-reanimated';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Radius } from '@/constants/theme';
+import { Forest, Palette, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { LibraryMark } from './auth/library-mark';
+import { ShelfStrip } from './auth/shelf-strip';
 import { ThemedText } from './themed-text';
 
 type Props = { headline: string; subtitle: string; children: React.ReactNode };
 
-// Shared frame for the signed-out screens: a forest-green brand header with the form on a cream sheet.
+// Shared frame for the signed-out screens: a green wall with a shelf of books, and the form on a sheet in front.
+// While typing, the wall shrinks to one line so the fields stay in view.
 export function AuthLayout({ headline, subtitle, children }: Props) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
+  const [typing, setTyping] = useState(false);
+
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.primary }]}>
-      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <SafeAreaView edges={['top']} style={styles.hero}>
-          <View style={styles.brandRow}>
-            <View style={[styles.logo, { backgroundColor: theme.accent }]}>
-              <Ionicons name="leaf" size={20} color={theme.primary} />
-            </View>
-            <ThemedText type="bodyStrong" style={{ color: theme.onPrimary, letterSpacing: 0.5 }}>
+    <View style={styles.root}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+        <SafeAreaView edges={['top']}>
+          <View style={[styles.brand, typing && styles.brandTyping]}>
+            <LibraryMark size={40} />
+            <ThemedText type="heading" style={{ color: Forest.text }}>
               Greenleaf Library
             </ThemedText>
           </View>
-          <ThemedText type="display" style={{ color: theme.onPrimary }}>
-            {headline}
-          </ThemedText>
-          <ThemedText style={{ color: theme.onPrimary, opacity: 0.8 }}>{subtitle}</ThemedText>
+          {typing ? null : (
+            <>
+              <View style={styles.words}>
+                <ThemedText type="display" style={styles.headline} accessibilityRole="header">
+                  {headline}
+                </ThemedText>
+                <ThemedText style={{ color: Forest.textMuted }}>{subtitle}</ThemedText>
+              </View>
+              <ShelfStrip />
+            </>
+          )}
         </SafeAreaView>
 
-        <ScrollView
-          style={[styles.sheet, { backgroundColor: theme.background }]}
-          contentContainerStyle={styles.sheetBody}
-          keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
+        <Animated.View
+          entering={reduceMotion ? undefined : FadeInUp.duration(420)}
+          style={[styles.sheet, { backgroundColor: theme.background }]}>
+          <ScrollView
+            contentContainerStyle={[styles.sheetBody, { paddingBottom: 24 + insets.bottom }]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+        </Animated.View>
       </KeyboardAvoidingView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  hero: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 28, gap: 10 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
-  logo: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  sheet: { flex: 1, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl },
+  flex: { flex: 1 },
+  root: { flex: 1, backgroundColor: Palette.forest },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 14 },
+  brandTyping: { paddingBottom: 14 },
+  words: { paddingHorizontal: 24, paddingTop: 22, paddingBottom: 20, gap: 4 },
+  headline: { color: Forest.text, fontSize: 36, lineHeight: 42 },
+  sheet: { flex: 1, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, marginTop: -14, overflow: 'hidden' },
   sheetBody: { padding: 24, paddingTop: 28, gap: 16, flexGrow: 1 },
 });

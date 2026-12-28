@@ -12,9 +12,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
+import { FILE_MODE } from '@/constants/config';
 import { useTheme } from '@/hooks/use-theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuthStore } from '@/store/authStore';
+import { LibraryLoader } from '@/components/auth/library-loader';
 import { BackButton } from '@/components/back-button';
 import { flushAllPending } from '@/services/pendingProgress';
 import { getMyProfile } from '@/services/userService';
@@ -30,8 +32,11 @@ function createQueryClient() {
       onError: () => haptics.error(),
     }),
     defaultOptions: {
+      // In file mode the data is on the phone, so never wait for a network connection.
+      ...(FILE_MODE ? { mutations: { networkMode: 'always' as const } } : {}),
       queries: {
         staleTime: 30_000,
+        networkMode: FILE_MODE ? 'always' : 'online',
         // Retrying a 4xx (bad request, forbidden, not found) cannot succeed; only retry network/server errors.
         retry: (failureCount, error) =>
           failureCount < 2 && !(isAxiosError(error) && (error.response?.status ?? 500) < 500),
@@ -82,6 +87,8 @@ function Navigation() {
         </Stack.Protected>
         <Stack.Protected guard={status === 'signedIn' && role === 'Admin'}>
           <Stack.Screen name="admin/users" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'signedIn' && role === 'Admin' && !FILE_MODE}>
           <Stack.Screen name="admin/login-history" />
           <Stack.Screen name="admin/notifications" />
           <Stack.Screen name="admin/email-test" />
@@ -111,9 +118,6 @@ export default function RootLayout() {
   }, [hydrate]);
 
   const ready = status !== 'loading' && (fontsLoaded || fontError !== null);
-  useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
-  }, [ready]);
 
   // Cached data and favorites belong to the signed-in user.
   useEffect(() => {
@@ -138,11 +142,10 @@ export default function RootLayout() {
     }
   }, [status, userId, queryClient]);
 
-  if (!ready) return null;
-
   return (
     <QueryClientProvider client={queryClient}>
-      <Navigation />
+      {ready ? <Navigation /> : null}
+      <LibraryLoader ready={ready} showName={fontsLoaded} onShown={() => void SplashScreen.hideAsync()} />
     </QueryClientProvider>
   );
 }

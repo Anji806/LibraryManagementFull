@@ -3,11 +3,14 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AuthLayout } from '@/components/auth-layout';
+import { Check, FormError } from '@/components/auth/form-parts';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
+import { FILE_MODE } from '@/constants/config';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { listAccounts } from '@/local/libraryFile';
 import { register } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import { getApiErrorMessage } from '@/utils/errors';
@@ -21,6 +24,8 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [recoveryWord, setRecoveryWord] = useState('');
+  const [first] = useState(() => FILE_MODE && listAccounts().length === 0);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,6 +35,7 @@ export default function RegisterScreen() {
     email: !email.trim() ? 'Enter your email.' : !EMAIL_PATTERN.test(email.trim()) ? 'Enter a valid email address.' : '',
     password: password.length < 6 ? 'The password must be at least 6 characters.' : '',
     confirm: confirm !== password ? 'The passwords do not match.' : '',
+    recoveryWord: FILE_MODE && recoveryWord.trim().length < 3 ? 'Enter a word of at least 3 letters.' : '',
   };
 
   async function submit() {
@@ -40,7 +46,7 @@ export default function RegisterScreen() {
     setBusy(true);
     setError('');
     try {
-      await setSession(await register(fullName.trim(), email.trim(), password));
+      await setSession(await register(fullName.trim(), email.trim(), password, FILE_MODE ? recoveryWord : undefined));
     } catch (e) {
       setError(getApiErrorMessage(e, 'The account could not be created.'));
     } finally {
@@ -49,7 +55,8 @@ export default function RegisterScreen() {
   }
 
   return (
-    <AuthLayout headline="Join the library" subtitle="Create an account to start borrowing books.">
+    <AuthLayout headline={first ? 'Set up your library' : 'Join the library'}
+      subtitle={first ? 'This first account is the Admin: it manages the books and the other accounts.' : 'Create an account to start borrowing books.'}>
       <TextField
         label="Full name"
         icon="person-outline"
@@ -92,11 +99,29 @@ export default function RegisterScreen() {
         error={submitted ? errors.confirm : ''}
       />
 
-      {error ? (
-        <ThemedText type="caption" themeColor="danger" accessibilityRole="alert">
-          {error}
-        </ThemedText>
+      <View style={styles.checks}>
+        <Check done={password.length >= 6} label="At least 6 characters" />
+        <Check done={password.length > 0 && confirm === password} label="Passwords match" />
+      </View>
+
+      {FILE_MODE ? (
+        <View style={styles.recovery}>
+          <TextField
+            label="Recovery word"
+            icon="key-outline"
+            value={recoveryWord}
+            onChangeText={setRecoveryWord}
+            autoCorrect={false}
+            placeholder="A word only you would know"
+            error={submitted ? errors.recoveryWord : ''}
+          />
+          <ThemedText type="caption" themeColor="textSecondary">
+            Remember this word. It is the only way to reset a forgotten password on this phone.
+          </ThemedText>
+        </View>
       ) : null}
+
+      <FormError message={error} />
 
       <Button title="Create account" onPress={submit} loading={busy} />
 
@@ -111,5 +136,7 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
+  checks: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: -6 },
+  recovery: { gap: 6 },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 4 },
 });

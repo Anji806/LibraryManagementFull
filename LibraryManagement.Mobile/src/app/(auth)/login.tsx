@@ -1,14 +1,18 @@
-import { Link } from 'expo-router';
-import { useState } from 'react';
+import { Link, router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AuthLayout } from '@/components/auth-layout';
+import { FormError } from '@/components/auth/form-parts';
 import { Button } from '@/components/button';
 import { DeviceLimitModal } from '@/components/device-limit-modal';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
+import { FILE_MODE } from '@/constants/config';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { ChooseFile } from '@/local/choose-file';
+import { hasLibrary, listAccounts } from '@/local/libraryFile';
 import { login } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import type { DeviceLimit } from '@/types/api';
@@ -16,7 +20,18 @@ import { getApiErrorMessage } from '@/utils/errors';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export default function LoginScreen() {
+export default function LoginRoute() {
+  const [ready, setReady] = useState(() => !FILE_MODE || hasLibrary());
+
+  // A library without accounts: creating the first one comes before signing in.
+  useEffect(() => {
+    if (FILE_MODE && ready && listAccounts().length === 0) router.push('/register');
+  }, [ready]);
+
+  return ready ? <LoginScreen /> : <ChooseFile onReady={() => setReady(true)} />;
+}
+
+function LoginScreen() {
   const theme = useTheme();
   const setSession = useAuthStore((state) => state.setSession);
   const [email, setEmail] = useState('');
@@ -48,7 +63,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <AuthLayout headline="Your next favorite book awaits" subtitle="Sign in to browse, borrow and keep track of your reading.">
+    <AuthLayout headline="Welcome back" subtitle="Sign in to browse, borrow and keep track of your reading.">
       <TextField
         label="Email"
         icon="mail-outline"
@@ -81,20 +96,16 @@ export default function LoginScreen() {
         </Link>
       </View>
 
-      {error ? (
-        <ThemedText type="caption" themeColor="danger" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      ) : null}
+      <FormError message={error} />
 
       <Button title="Sign in" onPress={submit} loading={busy} />
 
-      <View style={styles.footer}>
+      <View style={styles.or}>
+        <View style={[styles.line, { backgroundColor: theme.border }]} />
         <ThemedText themeColor="textSecondary">New here?</ThemedText>
-        <Link href="/register" style={{ color: theme.primary, fontFamily: Fonts.bold }}>
-          Create an account
-        </Link>
+        <View style={[styles.line, { backgroundColor: theme.border }]} />
       </View>
+      <Button title="Create an account" icon="person-add-outline" variant="secondary" onPress={() => router.push('/register')} />
 
       <DeviceLimitModal limit={deviceLimit} onClose={() => setDeviceLimit(null)} />
     </AuthLayout>
@@ -103,5 +114,6 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   forgot: { alignItems: 'flex-end', marginTop: -4 },
-  footer: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 4 },
+  or: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  line: { flex: 1, height: 1 },
 });

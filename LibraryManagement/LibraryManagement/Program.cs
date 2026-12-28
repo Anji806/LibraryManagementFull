@@ -446,6 +446,26 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
     }
 }
 
+// Adds books from Data/library-books.json that the database does not have yet.
+// A problem with the file must not stop the API from starting.
+if (app.Configuration.GetValue("Database:ImportBooksOnStartup", false))
+{
+    using var scope = app.Services.CreateScope();
+
+    try
+    {
+        var added = await LibraryBooksImport.RunAsync(
+            scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
+            Path.Combine(AppContext.BaseDirectory, LibraryBooksImport.RelativePath));
+
+        app.Logger.LogInformation("Book import: {Count} book(s) added.", added);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Book import failed; no books were added.");
+    }
+}
+
 // Loans made before due dates existed get one (fills empty due dates only).
 {
     var borrowing = app.Configuration

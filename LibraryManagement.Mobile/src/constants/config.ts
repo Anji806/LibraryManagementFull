@@ -10,4 +10,7 @@ const defaultUrl = Platform.select({
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || defaultUrl).replace(/\/+$/, '');
 
+/** The app reads its data from one file on the phone instead of the API (build profile "file" in eas.json). */
+export const FILE_MODE = process.env.EXPO_PUBLIC_DATA_SOURCE === 'file';
+
 export const PAGE_SIZE = 10;

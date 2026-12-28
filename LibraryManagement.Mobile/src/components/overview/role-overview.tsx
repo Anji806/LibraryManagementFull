@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { SectionHeader } from '@/components/section-header';
 import { SkeletonOverview } from '@/components/skeleton/overview-skeleton';
 import { ThemedText } from '@/components/themed-text';
+import { FILE_MODE } from '@/constants/config';
 import { Radius, Shadow } from '@/constants/theme';
 import { useBookStats, useUserCounts } from '@/hooks/use-overview';
 import { useActiveLoans, useLoanHistory } from '@/hooks/use-loans';
@@ -160,8 +161,10 @@ export function RoleOverview() {
           </>
         )}
         {role === 'Admin' ? (
+          <ActionRow icon="person-circle-outline" title="User administration" description="Manage accounts, assign roles, activate or deactivate." onPress={() => router.push('/admin/users')} />
+        ) : null}
+        {role === 'Admin' && !FILE_MODE ? (
           <>
-            <ActionRow icon="person-circle-outline" title="User administration" description="Manage accounts, assign roles, activate or deactivate." onPress={() => router.push('/admin/users')} />
             <ActionRow icon="time-outline" title="Login history" description="See who signed in and who failed to." onPress={() => router.push('/admin/login-history')} />
             <ActionRow icon="mail-outline" title="Notifications" description="Check whether reminder emails were sent." onPress={() => router.push('/admin/notifications')} />
             <ActionRow icon="send-outline" title="Email test" description="Send a test email to check the server's email settings." onPress={() => router.push('/admin/email-test')} />

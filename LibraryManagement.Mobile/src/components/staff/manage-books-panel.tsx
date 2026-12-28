@@ -14,6 +14,7 @@ import { useAuthStore } from '@/store/authStore';
 import type { Book } from '@/types/api';
 import { getApiErrorMessage } from '@/utils/errors';
 import { BookFormSheet } from './book-form-sheet';
+import { FILE_MODE } from '@/constants/config';
 import { BookPdfSheet } from './book-pdf-sheet';
 import { StaffRow } from './staff-row';
 
@@ -87,7 +88,7 @@ export function ManageBooksPanel() {
               detail={`${item.availableCopies}/${item.totalCopies} available · ${item.publishedYear}`}
               actions={[
                 { icon: 'create-outline', label: 'Edit book', onPress: () => setSheet({ kind: 'form', book: item }) },
-                { icon: 'document-text-outline', label: 'Manage PDF of', onPress: () => setSheet({ kind: 'pdf', book: item }) },
+                ...(FILE_MODE ? [] : [{ icon: 'document-text-outline' as const, label: 'Manage PDF of', onPress: () => setSheet({ kind: 'pdf', book: item }) }]),
                 ...(canDelete ? [{ icon: 'trash-outline' as const, label: 'Delete book', tone: 'danger' as const, onPress: () => confirmDelete(item) }] : []),
               ]}
             />

@@ -1,0 +1,33 @@
+{
+  "cli": {
+    "version": ">= 28.5.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://librarymanagement-api-new.onrender.com/api"
+      }
+    },
+    "production": {
+      "autoIncrement": true
+    },
+    "file": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_DATA_SOURCE": "file"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

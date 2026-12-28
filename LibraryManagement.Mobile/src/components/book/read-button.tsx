@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FILE_MODE } from '@/constants/config';
 import { useBookFileInfo, useReadingProgress } from '@/hooks/use-reading';
 import { useTheme } from '@/hooks/use-theme';
 import type { Book } from '@/types/api';
@@ -35,6 +36,7 @@ export function ReadButton({ book, variant = 'primary', style }: ButtonProps) {
   }
 
   if (!info.data?.hasPdf) {
+    if (FILE_MODE) return <Button title="No reading copy" variant="secondary" icon="book-outline" disabled style={style} />;
     return <Button title="Reading copy coming soon" variant="secondary" icon="book-outline" disabled style={style} />;
   }
 

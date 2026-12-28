@@ -1,10 +1,13 @@
 import { secureStorage } from '@/utils/secure-storage';
+import { FILE_MODE } from '@/constants/config';
+import { listAccounts } from '@/local/libraryFile';
 import { create } from 'zustand';
 
 import type { AuthResponse, AuthUser } from '@/types/api';
 
-const TOKEN_KEY = 'auth.token';
-const USER_KEY = 'auth.user';
+// File mode has its own session, so one saved by the online version is never reused.
+const TOKEN_KEY = FILE_MODE ? 'file.token' : 'auth.token';
+const USER_KEY = FILE_MODE ? 'file.user' : 'auth.user';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
@@ -45,8 +48,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const expired = exp !== null && exp * 1000 <= Date.now();
 
       if (token && rawUser && !expired) {
-        set({ status: 'signedIn', token, user: JSON.parse(rawUser) as AuthUser });
-        return;
+        const user = JSON.parse(rawUser) as AuthUser;
+        // In file mode the account must still exist in the data on this phone.
+        if (!FILE_MODE || listAccounts().some((account) => account.userId === user.userId && account.email === user.email)) {
+          set({ status: 'signedIn', token, user });
+          return;
+        }
       }
     } catch {
       /* unreadable storage: treat as signed out */

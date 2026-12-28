@@ -41,10 +41,11 @@ export async function completeLogin(challengeToken: string, sessionToRevokeId: n
   return data;
 }
 
-export async function register(fullName: string, email: string, password: string): Promise<AuthResponse> {
+/** recoveryWord is only used in file mode, where a password cannot be reset by email. */
+export async function register(fullName: string, email: string, password: string, recoveryWord?: string): Promise<AuthResponse> {
   const { data } = await api.post<AuthResponse>(
     '/auth/register',
-    { fullName, email, password, deviceId: await getDeviceId(), deviceName: deviceName() },
+    { fullName, email, password, recoveryWord, deviceId: await getDeviceId(), deviceName: deviceName() },
     { skipAuth: true },
   );
   return data;
@@ -58,6 +59,11 @@ export async function logout(): Promise<void> {
 // Always answers the same way for known and unknown addresses (by design of the API).
 export async function forgotPassword(email: string): Promise<void> {
   await api.post('/auth/forgot-password', { email }, { skipAuth: true });
+}
+
+// File mode: the recovery word chosen at sign-up stands in for the reset email.
+export async function resetWithRecoveryWord(email: string, recoveryWord: string, newPassword: string): Promise<void> {
+  await api.post('/auth/reset-password', { email, recoveryWord, newPassword }, { skipAuth: true });
 }
 
 // The token comes from the link in the reset email.

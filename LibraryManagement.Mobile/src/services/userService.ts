@@ -1,6 +1,9 @@
 import { Platform } from 'react-native';
 
-import { API_URL } from '@/constants/config';
+import { API_URL, FILE_MODE } from '@/constants/config';
+import { LOCAL_PHOTO } from '@/local/libraryData';
+import { photoUri, savePhoto } from '@/local/libraryStorage';
+import { useAuthStore } from '@/store/authStore';
 import type { SessionInfo, UserProfile, UserSummary } from '@/types/api';
 import api from './api';
 
@@ -14,6 +17,7 @@ export type PickedProfilePhoto = {
 /** Turns a relative API asset path (e.g. "/api/profile/photo?v=123") into an absolute URL for expo-image. */
 export function resolveApiAssetUrl(path?: string | null): string | null {
   if (!path) return null;
+  if (path.startsWith(LOCAL_PHOTO)) return photoUri(path.slice(LOCAL_PHOTO.length));
   if (/^https?:\/\//i.test(path)) return path;
   const origin = API_URL.replace(/\/api\/?$/, '');
   return path.startsWith('/') ? `${origin}${path}` : `${API_URL}/${path}`;
@@ -28,6 +32,14 @@ export async function uploadProfilePhoto(
   photo: PickedProfilePhoto,
   onProgress?: (percent: number) => void,
 ): Promise<UserProfile> {
+  if (FILE_MODE) {
+    // No server to upload to: keep the picture on this phone and remember its name with the account.
+    const name = `user-${useAuthStore.getState().user?.userId ?? 0}-${Date.now()}.jpg`;
+    await savePhoto(name, photo);
+    const { data } = await api.put<UserProfile>('/profile/photo', { photo: name });
+    return data;
+  }
+
   const form = new FormData();
   if (Platform.OS === 'web' && photo.file) {
     form.append('file', photo.file, photo.name);

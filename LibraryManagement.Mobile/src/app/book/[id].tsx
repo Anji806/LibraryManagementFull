@@ -11,6 +11,7 @@ import { Button } from '@/components/button';
 import { FavoriteButton } from '@/components/favorite-button';
 import { SkeletonBookDetails } from '@/components/skeleton/layouts';
 import { BookFormSheet } from '@/components/staff/book-form-sheet';
+import { FILE_MODE } from '@/constants/config';
 import { BookPdfSheet } from '@/components/staff/book-pdf-sheet';
 import { ErrorView } from '@/components/state-views';
 import { ThemedText } from '@/components/themed-text';
@@ -182,7 +183,7 @@ function ActionBar({ book }: { book: Book }) {
         onPress={() =>
           Alert.alert(book.title, undefined, [
             { text: 'Edit book', onPress: () => setSheet('edit') },
-            { text: 'Manage PDF', onPress: () => setSheet('pdf') },
+            ...(FILE_MODE ? [] : [{ text: 'Manage PDF', onPress: () => setSheet('pdf') }]),
             { text: 'Cancel', style: 'cancel' },
           ])
         }
