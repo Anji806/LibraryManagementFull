@@ -1,4 +1,4 @@
-﻿namespace LibraryManagement.Models;
+namespace LibraryManagement.Models;
 
 public class User
 {
@@ -16,6 +16,14 @@ public class User
 
     public bool IsActive { get; set; } = true;
     public string Address { get; set; } = string.Empty;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ProfilePhotoFileName { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ProfilePhotoContentType { get; set; }
+
+    public string? ProfilePhotoUrl { get; set; }
 
     public ICollection<BorrowTransaction> BorrowTransactions { get; set; }
         = new List<BorrowTransaction>();

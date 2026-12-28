@@ -34,6 +34,12 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<BookAvailabilityRequest> BookAvailabilityRequests => Set<BookAvailabilityRequest>();
 
+    public DbSet<BookFile> BookFiles => Set<BookFile>();
+
+    public DbSet<ReadingProgress> ReadingProgress => Set<ReadingProgress>();
+
+    public DbSet<Quote> Quotes => Set<Quote>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

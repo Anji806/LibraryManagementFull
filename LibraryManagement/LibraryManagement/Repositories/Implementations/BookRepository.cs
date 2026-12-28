@@ -37,6 +37,80 @@ public class BookRepository : IBookRepository
         return books;
     }
 
+    public async Task<(List<Book> Items, int TotalCount)> GetPageAsync(
+        string? search, bool availableOnly, IReadOnlyCollection<int>? authorIds, IReadOnlyCollection<int>? categoryIds,
+        string? sort, int page, int pageSize)
+    {
+        var query = BooksWithRelations().AsNoTracking();
+
+        if (authorIds is { Count: > 0 })
+        {
+            var wantedAuthors = authorIds.ToList();
+            query = query.Where(book => wantedAuthors.Contains(book.AuthorId));
+        }
+
+        if (categoryIds is { Count: > 0 })
+        {
+            var wantedCategories = categoryIds.ToList();
+            var links = _context.Set<Dictionary<string, object>>(BookCategoriesTable);
+
+            query = query.Where(book =>
+                wantedCategories.Contains(book.CategoryId) ||
+                links.Any(link =>
+                    EF.Property<int>(link, "BookId") == book.BookId &&
+                    wantedCategories.Contains(EF.Property<int>(link, "CategoryId"))));
+        }
+
+        if (availableOnly)
+        {
+            query = query.Where(book => book.AvailableCopies > 0);
+        }
+
+        var terms = (search ?? string.Empty)
+            .ToLower()
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
+        var categoryLinks = _context.Set<Dictionary<string, object>>(
+            BookCategoriesTable);
+
+        foreach (var term in terms)
+        {
+            var current = term;
+
+            query = query.Where(book =>
+                book.Title.ToLower().Contains(current) ||
+                book.Author.AuthorName.ToLower().Contains(current) ||
+                book.Category.CategoryName.ToLower().Contains(current) ||
+                book.ISBN.ToLower().Contains(current) ||
+                book.PublishedYear.ToString().Contains(current) ||
+                categoryLinks.Any(link =>
+                    EF.Property<int>(link, "BookId") == book.BookId &&
+                    _context.Categories.Any(category =>
+                        category.CategoryId == EF.Property<int>(link, "CategoryId") &&
+                        category.CategoryName.ToLower().Contains(current))));
+        }
+
+        var total = await query.CountAsync();
+
+        // "newest" = most recently added first, "title" = A-Z; anything else keeps the BookId order.
+        // BookId is the tie-breaker so pages stay stable.
+        var ordered = sort?.ToLowerInvariant() switch
+        {
+            "newest" => query.OrderByDescending(book => book.BookId),
+            "title" => query.OrderBy(book => book.Title).ThenBy(book => book.BookId),
+            _ => query.OrderBy(book => book.BookId)
+        };
+
+        var books = await ordered
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        await _context.PopulateCategoryNamesAsync(books);
+
+        return (books, total);
+    }
+
     // Tracked: callers modify, borrow against or delete the book.
     public async Task<Book?> GetByIdAsync(int id)
     {

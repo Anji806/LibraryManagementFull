@@ -86,7 +86,11 @@ public class LoanNotificationService : ILoanNotificationService
                 type = NotificationTypes.DueReminder;
                 draft = new NotificationDraft(
                     member.UserId, loan.BookId, loan.TransactionId, type,
-                    $"due:{loan.TransactionId}:{daysLeft}", today);
+                    // After a renewal the same "days left" comes round again, so the renewal count is part of the key.
+                    loan.RenewalCount == 0
+                        ? $"due:{loan.TransactionId}:{daysLeft}"
+                        : $"due:{loan.TransactionId}:r{loan.RenewalCount}:{daysLeft}",
+                    today);
                 mail = NotificationEmails.DueSoon(
                     member.FullName, loan.Book.Title,
                     _policy.ToLocalDate(loan.BorrowDate), due, daysLeft, _options);

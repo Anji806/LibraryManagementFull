@@ -3,6 +3,7 @@ using LibraryManagement.Models;
 using LibraryManagement.Repositories.Interfaces;
 using LibraryManagement.Services.Interfaces;
 using LibraryManagement.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagement.Services.Implementations;
 
@@ -159,9 +160,10 @@ public class BorrowService : IBorrowService
 
         // Final fine, from the actual return date. Loans that predate due
         // dates have no deadline and therefore no fine.
-        transaction.FineAmount = transaction.DueDate is { } dueDate
+        // A renewal's carried fine is part of it: renewing never waives a fine.
+        transaction.FineAmount = transaction.CarriedFine + (transaction.DueDate is { } dueDate
             ? _policy.CalculateFine(dueDate, transaction.ReturnDate.Value)
-            : 0m;
+            : 0m);
 
         // 5. Increase available copies
         if (book.AvailableCopies < book.TotalCopies)
@@ -173,7 +175,16 @@ public class BorrowService : IBorrowService
         _bookRepository.Update(book);
 
         // 6. Save
-        await _borrowRepository.SaveChangesAsync();
+        try
+        {
+            await _borrowRepository.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Returned or renewed by someone else a moment ago.
+            throw new BusinessRuleException(
+                "This loan was just changed. Please refresh and try again.");
+        }
 
         // A copy is back: let the first people in the queue know. Runs in the
         // background so the return itself is never slowed down or failed by email.
@@ -182,5 +193,58 @@ public class BorrowService : IBorrowService
         _policy.Apply(transaction, DateTime.UtcNow);
 
         return transaction;
+    }
+
+    public async Task<(BorrowTransaction Transaction, RenewalInfo Renewal)> GetRenewalAsync(
+        int transactionId)
+    {
+        var transaction = await _borrowRepository.GetByIdAsync(transactionId)
+            ?? throw new NotFoundException("Borrow transaction not found.");
+
+        var waiting = await _borrowRepository.HasOtherMembersWaitingAsync(
+            transaction.BookId, transaction.MemberId);
+
+        return (transaction, _policy.EvaluateRenewal(transaction, waiting, DateTime.UtcNow));
+    }
+
+    public async Task<(BorrowTransaction Transaction, RenewalInfo Renewal, DateTime PreviousDueDate)> RenewAsync(
+        int transactionId)
+    {
+        var (transaction, renewal) = await GetRenewalAsync(transactionId);
+
+        if (!renewal.CanRenew)
+        {
+            throw new BusinessRuleException(renewal.BlockedReason ?? "This book cannot be renewed.");
+        }
+
+        var now = DateTime.UtcNow;
+        var previousDue = transaction.DueDate!.Value;
+
+        // Keep the fine that has built up so far: the due date moves, the fine does not disappear.
+        transaction.CarriedFine += _policy.CalculateFine(previousDue, now);
+        transaction.DueDate = renewal.NextDueDate;
+        transaction.RenewalCount++;
+        transaction.LastRenewedAt = now;
+
+        _borrowRepository.Update(transaction);
+
+        try
+        {
+            // The UPDATE only matches while the loan is still in the state we read (same renewal count and status),
+            // so a duplicate or simultaneous request, or a return in between, cannot also succeed.
+            await _borrowRepository.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new BusinessRuleException(
+                "This loan was just renewed or returned. Please refresh and check its due date.");
+        }
+
+        _policy.Apply(transaction, now);
+
+        return (
+            transaction,
+            _policy.EvaluateRenewal(transaction, otherMembersWaiting: false, now),
+            previousDue);
     }
 }

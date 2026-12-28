@@ -206,4 +206,41 @@ public class SqliteDevSchemaTests
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public async Task OldUsersTable_GetsProfilePhotoColumns_KeepingItsRows()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"lm-dev-{Guid.NewGuid():N}.db");
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite($"Data Source={path};Foreign Keys=True;Pooling=False")
+            .Options;
+
+        try
+        {
+            await using (var old = new ApplicationDbContext(options))
+            {
+                await old.Database.EnsureCreatedAsync();
+                old.Users.Add(new User { FullName = "Keep", Email = "photo@test.local", PasswordHash = "x" });
+                await old.SaveChangesAsync();
+
+                foreach (var column in new[] { "ProfilePhotoFileName", "ProfilePhotoContentType", "ProfilePhotoUrl" })
+                    await old.Database.ExecuteSqlRawAsync($"ALTER TABLE \"Users\" DROP COLUMN \"{column}\"");
+            }
+
+            await using var db = new ApplicationDbContext(options);
+            await SqliteDevSchema.EnsureLatestAsync(db);
+            await SqliteDevSchema.EnsureLatestAsync(db); // idempotent
+
+            var user = await db.Users.SingleAsync(u => u.Email == "photo@test.local");
+            Assert.Equal("Keep", user.FullName);
+            Assert.Null(user.ProfilePhotoFileName);
+            Assert.Null(user.ProfilePhotoContentType);
+            Assert.Null(user.ProfilePhotoUrl);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(path);
+        }
+    }
 }

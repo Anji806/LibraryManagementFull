@@ -23,6 +23,12 @@ public interface IBorrowTransactionRepository
         GetBorrowHistoryByBookAsync(
             int bookId);
 
+    // Whether any member other than `memberId` is waiting for the book (the waiting list is the library's only
+    // form of reservation).
+    Task<bool> HasOtherMembersWaitingAsync(
+        int bookId,
+        int? memberId);
+
     Task AddAsync(
         BorrowTransaction transaction);
 

@@ -23,6 +23,18 @@ public class BorrowTransactionConfiguration
             .HasPrecision(10, 2)
             .HasDefaultValue(0m);
 
+        builder.Property(x => x.RenewalCount)
+            .HasDefaultValue(0);
+
+        builder.Property(x => x.CarriedFine)
+            .HasPrecision(10, 2)
+            .HasDefaultValue(0m);
+
+        // Two requests that change the same loan at once (renew + renew, renew + return, return + return) cannot
+        // both succeed: the second one's UPDATE matches no row and EF reports a concurrency conflict.
+        builder.Property(x => x.RenewalCount).IsConcurrencyToken();
+        builder.Property(x => x.Status).IsConcurrencyToken();
+
         builder.HasOne(x => x.Book)
             .WithMany(x => x.BorrowTransactions)
             .HasForeignKey(x => x.BookId)

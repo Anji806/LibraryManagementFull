@@ -5,6 +5,12 @@ export async function getBooks() {
   return response.data
 }
 
+// One page of books: { items, page, pageSize, totalCount, hasMore }.
+export async function getBooksPage({ page = 1, pageSize = 20, search = '', availableOnly = false } = {}) {
+  const response = await api.get('/books/paged', { params: { page, pageSize, search, availableOnly } })
+  return response.data
+}
+
 export async function getBookById(id) {
   const response = await api.get(`/books/${id}`)
   return response.data

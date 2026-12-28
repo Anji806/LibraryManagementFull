@@ -63,6 +63,31 @@ public class BorrowingTests : IClassFixture<LibraryApiFactory>
         return (client, auth.UserId);
     }
 
+    [Fact]
+    public async Task GetActiveMembers_ListsOnlyActiveMembers_ForStaff_AndIsForbiddenToMembers()
+    {
+        var (librarian, _) = await AuthorizedClientAsync("Librarian");
+        var (member, memberId) = await AuthorizedClientAsync("Member");
+        var (_, inactiveId) = await AuthorizedClientAsync("Member");
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            (await db.Users.SingleAsync(u => u.UserId == inactiveId)).IsActive = false;
+            await db.SaveChangesAsync();
+        }
+
+        var response = await librarian.GetAsync("/api/members");
+        response.EnsureSuccessStatusCode();
+        var ids = (await response.Content.ReadFromJsonAsync<List<System.Text.Json.JsonElement>>())!
+            .Select(item => item.GetProperty("userId").GetInt32())
+            .ToList();
+
+        Assert.Contains(memberId, ids);
+        Assert.DoesNotContain(inactiveId, ids);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, (await member.GetAsync("/api/members")).StatusCode);
+    }
+
     /// <summary>
     /// Seed a book directly in the database and return its BookId.
     /// <param name="availableCopies">Override available copies (defaults to totalCopies).</param>

@@ -6,6 +6,15 @@ import { handleMenuKeyDown } from '../../utils/keyboard.js'
 import { PERMISSIONS, hasPermission } from '../../utils/roles.js'
 
 // ── SVG icon set (inline, no external dependency) ──────────────────────────
+function IconQuote() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 7h4v4c0 3-1.5 5-4 6" />
+      <path d="M15 7h4v4c0 3-1.5 5-4 6" />
+    </svg>
+  )
+}
+
 function IconBook() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -162,6 +171,7 @@ const navigation = [
     icon: <IconClock />,
     permission: PERMISSIONS.READ_MEMBER_HISTORY,
   },
+  { label: 'My quotes', path: '/quotes', icon: <IconQuote />, permission: PERMISSIONS.READ_CATALOG },
   { label: 'Users', path: '/users', icon: <IconUsers />, permission: PERMISSIONS.MANAGE_USERS },
   { label: 'Login history', path: '/admin/login-history', icon: <IconClock />, permission: PERMISSIONS.READ_LOGIN_HISTORY },
   { label: 'Notifications', path: '/admin/notifications', icon: <IconMail />, permission: PERMISSIONS.VIEW_NOTIFICATIONS },
@@ -181,9 +191,11 @@ function usePageTitle() {
     '/borrowing/returns': 'Returns',
     '/members': 'Member lookup',
     '/users': 'Users',
+    '/quotes': 'My quotes',
     '/admin/login-history': 'Login history',
   }
   if (map[pathname]) return map[pathname]
+  if (pathname.startsWith('/books/') && pathname.endsWith('/read')) return 'Reading'
   if (pathname.startsWith('/books/')) return 'Book details'
   if (pathname.startsWith('/users/')) return 'User details'
   return 'Library'
@@ -216,6 +228,24 @@ export function AppLayout() {
   const [confirmingLogout, setConfirmingLogout] = useState(false)
   const lastPathname = useRef(null)
   const { pathname } = useLocation()
+
+  // Menu links show a short loader (opening from the centre to both sides, then closing back) before the page opens.
+  const [navigating, setNavigating] = useState(false)
+  const navTimer = useRef(null)
+  useEffect(() => () => clearTimeout(navTimer.current), [])
+
+  function handleNavClick(event, path) {
+    closeDrawer()
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return
+    event.preventDefault()
+    if (path === pathname) return
+    clearTimeout(navTimer.current)
+    setNavigating(true)
+    navTimer.current = setTimeout(() => {
+      navigate(path)
+      setNavigating(false)
+    }, 1200)
+  }
 
   // After client-side navigation, move focus to the page content (like a full page load would).
   useEffect(() => {
@@ -342,7 +372,7 @@ export function AppLayout() {
                   key={item.path}
                   to={item.path}
                   end={item.exact}
-                  onClick={closeDrawer}
+                  onClick={(event) => handleNavClick(event, item.path)}
                 >
                   <span className="nav-icon">{item.icon}</span>
                   {role === 'Member' && item.memberLabel ? item.memberLabel : item.label}
@@ -408,6 +438,7 @@ export function AppLayout() {
             </button>
           </div>
         </header>
+        {navigating && <div className="nav-loader" role="progressbar" aria-label="Opening page" />}
         <main className="page-content" id="main-content" tabIndex={-1} ref={mainRef}>
           <Outlet />
         </main>

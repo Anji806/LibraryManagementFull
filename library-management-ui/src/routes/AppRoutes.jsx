@@ -6,6 +6,8 @@ import { ResetPassword } from '../pages/auth/ResetPassword.jsx'
 import { Register } from '../pages/auth/Register.jsx'
 import { BookCatalog } from '../pages/books/BookCatalog.jsx'
 import { BookDetails } from '../pages/books/BookDetails.jsx'
+import { BookReader } from '../pages/books/BookReader.jsx'
+import { MyQuotes } from '../pages/books/MyQuotes.jsx'
 import { ManageBooks } from '../pages/books/ManageBooks.jsx'
 import { Borrowing } from '../pages/borrowing/Borrowing.jsx'
 import { Returns } from '../pages/borrowing/Returns.jsx'
@@ -48,6 +50,8 @@ export function AppRoutes() {
         <Route path="/books" element={guarded(PERMISSIONS.READ_CATALOG, <BookCatalog />)} />
         <Route path="/books/manage" element={guarded(PERMISSIONS.MANAGE_BOOKS, <ManageBooks />)} />
         <Route path="/books/:id" element={guarded(PERMISSIONS.READ_CATALOG, <BookDetails />)} />
+        <Route path="/quotes" element={guarded(PERMISSIONS.READ_CATALOG, <MyQuotes />)} />
+        <Route path="/books/:id/read" element={guarded(PERMISSIONS.READ_CATALOG, <BookReader />)} />
         <Route path="/authors" element={guarded(PERMISSIONS.READ_CATALOG, <NamedEntityPage kind="authors" />)} />
         <Route path="/categories" element={guarded(PERMISSIONS.READ_CATALOG, <NamedEntityPage kind="categories" />)} />
         <Route path="/borrowing" element={guarded(PERMISSIONS.BORROW_BOOKS, <Borrowing />)} />
